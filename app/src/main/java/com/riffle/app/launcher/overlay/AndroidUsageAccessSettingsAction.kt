@@ -3,6 +3,7 @@ package com.riffle.app.launcher.overlay
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.widget.Toast
 
 internal class AndroidUsageAccessSettingsAction(
     private val context: Context,
@@ -17,6 +18,13 @@ internal class AndroidUsageAccessSettingsAction(
             isAvailable = { intent.resolveActivity(context.packageManager) != null },
             open = { context.startActivity(intent) },
         )
+    }
+
+    /** [open], with a short message when the device has no usage-access screen to open. */
+    fun openOrExplain() {
+        if (!open()) {
+            Toast.makeText(context, "Usage access settings are unavailable on this device.", Toast.LENGTH_SHORT).show()
+        }
     }
 }
 

@@ -146,12 +146,7 @@ class MainActivity : ComponentActivity() {
         SourceAccessLaunchers(
             calendar = { launcherActionRouter.handle(LauncherShellAction.RequestCalendarAccess) },
             notificationAccess = { launcherActionRouter.handle(LauncherShellAction.RequestNotificationAccess) },
-            usageAccess = {
-                if (!AndroidUsageAccessSettingsAction(this).open()) {
-                    Toast.makeText(this, "Usage access settings are unavailable on this device.", Toast.LENGTH_SHORT)
-                        .show()
-                }
-            },
+            usageAccess = { AndroidUsageAccessSettingsAction(this).openOrExplain() },
         )
     }
 
@@ -450,15 +445,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             requestCalendarAccess = { calendarAccessCoordinator.request() },
-                            requestUsageAccess = {
-                                if (!AndroidUsageAccessSettingsAction(this).open()) {
-                                    Toast.makeText(
-                                        this,
-                                        "Usage access settings are unavailable on this device.",
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                            },
+                            requestUsageAccess = { AndroidUsageAccessSettingsAction(this).openOrExplain() },
                             changeWallpaper = {
                                 when (wallpaperPickerGateway.launchWallpaperPicker()) {
                                     WallpaperPickerLaunchResult.Launched -> Unit

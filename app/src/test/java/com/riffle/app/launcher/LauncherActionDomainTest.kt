@@ -184,6 +184,7 @@ class LauncherActionDomainTest {
                 settings("RequestNotificationAccess", LauncherShellAction.RequestNotificationAccess),
                 settings("RequestOverlayDockPermission", LauncherShellAction.RequestOverlayDockPermission),
                 settings("RequestCalendarAccess", LauncherShellAction.RequestCalendarAccess),
+                settings("RequestUsageAccess", LauncherShellAction.RequestUsageAccess),
                 settings("ChangeWallpaper", LauncherShellAction.ChangeWallpaper),
                 settings("ExportLauncherBackup", LauncherShellAction.ExportLauncherBackup),
                 settings("RequestImportLauncherBackup", LauncherShellAction.RequestImportLauncherBackup),

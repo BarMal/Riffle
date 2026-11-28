@@ -172,14 +172,7 @@ internal class SummonRingModel private constructor(
                             )
                         }
                     is SummonSlot.Glance -> SummonEntry.Glance(slot.kind, glanceLabel(slot.kind))
-                    SummonSlot.MostUsed ->
-                        extras.mostUsed?.let { mostUsed ->
-                            if (mostUsed.hasAccess) {
-                                SummonEntry.Folder(MOST_USED_ID, mostUsed.label, mostUsed.apps.mapNotNull(::appEntry))
-                            } else {
-                                SummonEntry.Action(null, mostUsed.label, LauncherShellAction.RequestUsageAccess)
-                            }
-                        }
+                    SummonSlot.MostUsed -> extras.mostUsed?.let { mostUsedEntry(it, ::appEntry) }
                     SummonSlot.Favourites ->
                         SummonEntry.Favourites(
                             favouritesLabel,
@@ -199,6 +192,17 @@ internal data class SummonRingExtras(
 )
 
 private const val MOST_USED_ID = "most-used"
+
+/** Most used as a level of its apps; without usage access, an entry that asks for it. */
+private fun mostUsedEntry(
+    mostUsed: SummonMostUsed,
+    appEntry: (AppIdentity) -> SummonEntry.App?,
+): SummonEntry =
+    if (mostUsed.hasAccess) {
+        SummonEntry.Folder(MOST_USED_ID, mostUsed.label, mostUsed.apps.mapNotNull(appEntry))
+    } else {
+        SummonEntry.Action(null, mostUsed.label, LauncherShellAction.RequestUsageAccess)
+    }
 
 /** Where an app's quick actions come from: its shortcuts, and App info when there is a label for it. */
 internal data class SummonAppActionSource(
