@@ -450,6 +450,15 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             requestCalendarAccess = { calendarAccessCoordinator.request() },
+                            requestUsageAccess = {
+                                if (!AndroidUsageAccessSettingsAction(this).open()) {
+                                    Toast.makeText(
+                                        this,
+                                        "Usage access settings are unavailable on this device.",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            },
                             changeWallpaper = {
                                 when (wallpaperPickerGateway.launchWallpaperPicker()) {
                                     WallpaperPickerLaunchResult.Launched -> Unit

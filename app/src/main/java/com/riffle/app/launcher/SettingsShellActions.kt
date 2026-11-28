@@ -29,6 +29,11 @@ internal class DefaultLauncherSettingsActionHandler(
                 true
             }
 
+            LauncherSettingsActionRoute.RequestUsageAccess -> {
+                callbacks.requestUsageAccess()
+                true
+            }
+
             LauncherSettingsActionRoute.ChangeWallpaper -> {
                 callbacks.changeWallpaper()
                 true
@@ -69,6 +74,8 @@ internal data class LauncherSettingsActionCallbacks(
     val dismissImportUndo: () -> Unit = {},
     /** Explicit, user-initiated only: launches the system dialog or app settings per the calendar policy. */
     val requestCalendarAccess: () -> Unit = {},
+    /** Explicit, user-initiated only: opens the system's usage-access settings. */
+    val requestUsageAccess: () -> Unit = {},
 )
 
 internal sealed interface LauncherSettingsActionRoute {
@@ -81,6 +88,8 @@ internal sealed interface LauncherSettingsActionRoute {
     data object RequestOverlayDockPermission : LauncherSettingsActionRoute
 
     data object RequestCalendarAccess : LauncherSettingsActionRoute
+
+    data object RequestUsageAccess : LauncherSettingsActionRoute
 
     data object ChangeWallpaper : LauncherSettingsActionRoute
 
@@ -185,6 +194,7 @@ internal fun LauncherShellAction.launcherSettingsActionRoute(): LauncherSettings
         LauncherShellAction.RequestNotificationAccess -> LauncherSettingsActionRoute.RequestNotificationAccess
         LauncherShellAction.RequestOverlayDockPermission -> LauncherSettingsActionRoute.RequestOverlayDockPermission
         LauncherShellAction.RequestCalendarAccess -> LauncherSettingsActionRoute.RequestCalendarAccess
+        LauncherShellAction.RequestUsageAccess -> LauncherSettingsActionRoute.RequestUsageAccess
         LauncherShellAction.ChangeWallpaper -> LauncherSettingsActionRoute.ChangeWallpaper
         LauncherShellAction.ExportLauncherBackup -> LauncherSettingsActionRoute.ExportBackup
         LauncherShellAction.RequestImportLauncherBackup -> LauncherSettingsActionRoute.RequestImportBackup

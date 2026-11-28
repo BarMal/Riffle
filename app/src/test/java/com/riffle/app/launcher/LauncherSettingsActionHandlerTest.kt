@@ -59,6 +59,16 @@ class LauncherSettingsActionHandlerTest {
     }
 
     @Test
+    fun usageAccessIsRequestedOnlyWhenTheActionIsHandled() {
+        var requests = 0
+        val handler = handler(callbacks = callbacks().copy(requestUsageAccess = { requests++ }))
+
+        assertEquals(0, requests)
+        assertTrue(handler.handle(LauncherShellAction.RequestUsageAccess))
+        assertEquals(1, requests)
+    }
+
+    @Test
     fun ignoresNonSettingsActions() {
         val handler = handler()
 

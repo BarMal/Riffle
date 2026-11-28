@@ -44,10 +44,16 @@ class SummonAppActionsTest {
             installed = listOf(InstalledApp(mail, "Mail")),
             glanceLabel = { "" },
             favouritesLabel = "Favourites",
-            actions =
-                SummonAppActionSource(
-                    shortcuts = mapOf(mail to listOf(compose, shortcut("Broken", rank = 2, enabled = false), inbox)),
-                    appInfoLabel = "App info",
+            extras =
+                SummonRingExtras(
+                    actions =
+                        SummonAppActionSource(
+                            shortcuts =
+                                mapOf(
+                                    mail to listOf(compose, shortcut("Broken", rank = 2, enabled = false), inbox),
+                                ),
+                            appInfoLabel = "App info",
+                        ),
                 ),
         )
 

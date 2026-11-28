@@ -99,6 +99,9 @@ sealed interface LauncherShellAction {
 
     data object RequestNotificationAccess : LauncherShellAction
 
+    /** Opens the system's usage-access settings, for Summon's Most used. Explicit, user-initiated only. */
+    data object RequestUsageAccess : LauncherShellAction
+
     /** Runs a contextual action for one live app-stage notification. */
     data class PerformNotificationStageAction(
         val key: LauncherNotificationKey,
