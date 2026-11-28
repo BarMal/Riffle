@@ -48,8 +48,29 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: robolectric-${{ runner.os }}-
+          key: robolectric-v2-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-v2-${{ runner.os }}-
+
+      - name: Fetch Robolectric's Android jars
+        # Fetches the jars before any test needs them, with retries, so a dropped download no longer fails the tests.
+        # These are the jars Robolectric 4.14.1 (gradle/libs.versions.toml) uses for SDK 34 (the screenshot tests) and
+        # SDK 35. After a Robolectric upgrade the list goes stale and the tests fall back to downloading their own.
+        shell: bash
+        run: |
+          repo=~/.m2/repository/org/robolectric/android-all-instrumented
+          base=https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented
+          for version in 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
+            dir="$repo/$version"
+            jar="android-all-instrumented-$version.jar"
+            if [ -f "$dir/$jar" ]; then continue; fi
+            mkdir -p "$dir"
+            for file in "$jar" "$jar.sha512" "android-all-instrumented-$version.pom" "android-all-instrumented-$version.pom.sha512"; do
+              curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 \
+                --output "$dir/$file.part" "$base/$version/$file"
+              mv "$dir/$file.part" "$dir/$file"
+            done
+            echo "$(cat "$dir/$jar.sha512")  $dir/$jar" | sha512sum --check --quiet
+          done
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -144,8 +165,29 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: robolectric-${{ runner.os }}-
+          key: robolectric-v2-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-v2-${{ runner.os }}-
+
+      - name: Fetch Robolectric's Android jars
+        # Fetches the jars before any test needs them, with retries, so a dropped download no longer fails the tests.
+        # These are the jars Robolectric 4.14.1 (gradle/libs.versions.toml) uses for SDK 34 (the screenshot tests) and
+        # SDK 35. After a Robolectric upgrade the list goes stale and the tests fall back to downloading their own.
+        shell: bash
+        run: |
+          repo=~/.m2/repository/org/robolectric/android-all-instrumented
+          base=https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented
+          for version in 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
+            dir="$repo/$version"
+            jar="android-all-instrumented-$version.jar"
+            if [ -f "$dir/$jar" ]; then continue; fi
+            mkdir -p "$dir"
+            for file in "$jar" "$jar.sha512" "android-all-instrumented-$version.pom" "android-all-instrumented-$version.pom.sha512"; do
+              curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 5 \
+                --output "$dir/$file.part" "$base/$version/$file"
+              mv "$dir/$file.part" "$dir/$file"
+            done
+            echo "$(cat "$dir/$jar.sha512")  $dir/$jar" | sha512sum --check --quiet
+          done
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
