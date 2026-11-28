@@ -41,6 +41,16 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Cache Robolectric's Android jars
+        # Robolectric downloads its android-all jar from Maven Central into ~/.m2 the first time a test needs it, with
+        # no retry; setup-gradle caches ~/.gradle only, so every job fetched it again and a dropped download failed
+        # every Robolectric test in the job.
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -126,6 +136,16 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
+
+      - name: Cache Robolectric's Android jars
+        # Robolectric downloads its android-all jar from Maven Central into ~/.m2 the first time a test needs it, with
+        # no retry; setup-gradle caches ~/.gradle only, so every job fetched it again and a dropped download failed
+        # every Robolectric test in the job.
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
