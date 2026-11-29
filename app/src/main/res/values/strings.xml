@@ -1553,6 +1553,7 @@
     <string name="setting_summon_collections_keywords">summon collection folder group nested nest</string>
     <string name="settings_summon_collections_subtitle">Summon\'s own folders. They can hold apps, glances and other collections.</string>
     <string name="settings_summon_collection_new">New collection</string>
+    <string name="settings_summon_suggested">Suggested from Play Store categories. Tap one to add it to the ring.</string>
     <string name="settings_summon_collection_new_name">Collection %1$d</string>
     <string name="settings_summon_collection_edit">Edit collection</string>
     <string name="settings_summon_collection_name">Name</string>

@@ -159,7 +159,13 @@ internal fun SettingsSummonPageContent(
         )
     }
 
-    SummonCollectionsSection(summon = summon, installed = state.installedApps, label = label, set = set)
+    SummonCollectionsSection(
+        summon = summon,
+        layout = state.homeLayout,
+        installed = state.installedApps,
+        label = label,
+        set = set,
+    )
 
     SettingsSection(title = SettingKey.SUMMON_HEADER.label()) {
         SettingsClickableRow(
