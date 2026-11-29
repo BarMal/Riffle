@@ -28,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.riffle.app.R
-import com.riffle.app.launcher.summon.SummonAddStatus
 import com.riffle.app.launcher.summon.SummonAddTarget
 import com.riffle.core.domain.launcher.apps.AppShortcut
 import com.riffle.core.domain.launcher.apps.InstalledApp
@@ -317,13 +316,7 @@ private fun AppDrawerMainMenuItems(
             onClick = onOpenShortcuts,
         )
     }
-    if (state.summonTargets.isNotEmpty()) {
-        DropdownMenuItem(
-            text = { Text(text = stringResource(R.string.menu_add_to_summon)) },
-            trailingIcon = { Text(text = "›") },
-            onClick = onOpenSummon,
-        )
-    }
+    if (state.summonTargets.isNotEmpty()) AddToSummonMenuItem(onOpenSummon)
     AppDrawerRowMenuItem(
         text =
             stringResource(if (state.isOnHome) R.string.menu_added_to_home else R.string.menu_add_to_home),
@@ -431,7 +424,7 @@ private fun AppDrawerShortcutMenuItemActions(
 }
 
 @Composable
-private fun AppDrawerRowMenuItem(
+internal fun AppDrawerRowMenuItem(
     text: String,
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -489,34 +482,3 @@ internal data class AppDrawerRowState(
 )
 
 private enum class AppDrawerMenuPage { MAIN, SHORTCUTS, SUMMON }
-
-/** The "Add to the ring" page: the ring and each collection, nested; full or already-holding places are disabled. */
-@Composable
-private fun SummonAddMenuItems(
-    targets: List<SummonAddTarget>,
-    onAction: (LauncherShellAction) -> Unit,
-    onBack: () -> Unit,
-    onExpandedChange: (Boolean) -> Unit,
-) {
-    DropdownMenuItem(
-        text = { Text(text = stringResource(R.string.menu_back)) },
-        leadingIcon = { Text(text = "‹") },
-        onClick = onBack,
-    )
-    val ring = stringResource(R.string.menu_summon_ring)
-    targets.forEach { target ->
-        val place = if (target.path.isEmpty()) ring else target.path.joinToString(" › ")
-        val label =
-            when (target.status) {
-                SummonAddStatus.AVAILABLE -> place
-                SummonAddStatus.ADDED -> stringResource(R.string.menu_summon_added, place)
-                SummonAddStatus.FULL -> stringResource(R.string.menu_summon_full, place)
-            }
-        AppDrawerRowMenuItem(
-            text = label,
-            enabled = target.action != null,
-            onClick = { target.action?.let(onAction) },
-            onExpandedChange = onExpandedChange,
-        )
-    }
-}
