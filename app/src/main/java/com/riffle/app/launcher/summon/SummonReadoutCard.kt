@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -63,7 +65,7 @@ private const val FOLDER_APPS_SHOWN = 8
 @Composable
 internal fun SummonReadoutCard(
     readout: SummonReadout,
-    placement: SummonReadoutPlacement,
+    area: SummonReadoutArea,
     live: Boolean,
     showHint: Boolean,
     appIconLoader: AppIconLoader,
@@ -74,51 +76,85 @@ internal fun SummonReadoutCard(
     val entry = readout.entry
     val appIdentity = (entry as? SummonEntry.App)?.identity ?: (entry as? SummonEntry.Action)?.app
     val light = readoutLight(entry, appIdentity?.let { rememberAppIconColor(it, appIconLoader) })
-    Box(
-        modifier = Modifier.fillMaxSize().padding(insets).padding(RiffleSpacing.l),
-        contentAlignment = if (placement == SummonReadoutPlacement.TOP) Alignment.TopCenter else Alignment.BottomCenter,
-    ) {
-        GlassSurface(
-            modifier = Modifier.widthIn(max = READOUT_MAX_WIDTH).fillMaxWidth().onGloballyPositioned(onPlaced),
-            weight = GlassWeight.Thick,
-            shape = RoundedCornerShape(28.dp),
-            spotlight = true,
-            spotlightLocal = true,
-            edgeTint = if (live) light else Color.Unspecified,
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            modifier =
+                Modifier
+                    .align(area.placement.areaAlignment())
+                    .then(area.placement.areaSize(area.foldTopFraction))
+                    .padding(insets)
+                    .padding(RiffleSpacing.l),
+            contentAlignment = area.placement.cardAlignment(),
         ) {
-            Column(Modifier.padding(RiffleSpacing.l), verticalArrangement = Arrangement.spacedBy(RiffleSpacing.m)) {
-                ReadoutHeader(readout, light, appIconLoader)
-                readout.notifications.forEachIndexed { index, note ->
-                    val glow = summonReadoutGlow(FIRST_ROW_DISTANCE_DP + index * ROW_STEP_DP)
-                    Column {
-                        if (note.title.isNotBlank()) {
-                            GlowText(note.title, MaterialTheme.typography.titleSmall, light, glow)
-                        }
-                        if (note.text.isNotBlank()) {
-                            GlowText(note.text, MaterialTheme.typography.bodyMedium, light, glow * 0.8f)
+            GlassSurface(
+                modifier = Modifier.widthIn(max = READOUT_MAX_WIDTH).fillMaxWidth().onGloballyPositioned(onPlaced),
+                weight = GlassWeight.Thick,
+                shape = RoundedCornerShape(28.dp),
+                spotlight = true,
+                spotlightLocal = true,
+                edgeTint = if (live) light else Color.Unspecified,
+            ) {
+                Column(Modifier.padding(RiffleSpacing.l), verticalArrangement = Arrangement.spacedBy(RiffleSpacing.m)) {
+                    ReadoutHeader(readout, light, appIconLoader)
+                    readout.notifications.forEachIndexed { index, note ->
+                        val glow = summonReadoutGlow(FIRST_ROW_DISTANCE_DP + index * ROW_STEP_DP)
+                        Column {
+                            if (note.title.isNotBlank()) {
+                                GlowText(note.title, MaterialTheme.typography.titleSmall, light, glow)
+                            }
+                            if (note.text.isNotBlank()) {
+                                GlowText(note.text, MaterialTheme.typography.bodyMedium, light, glow * 0.8f)
+                            }
                         }
                     }
-                }
-                when (entry) {
-                    is SummonEntry.Glance ->
-                        Box(Modifier.fillMaxWidth().height(GLANCE_HEIGHT)) {
-                            GlanceWidget(kind = entry.kind, span = entry.kind.defaultSpan, interactive = { false })
-                        }
-                    is SummonEntry.Folder -> FolderApps(entry, appIconLoader)
-                    is SummonEntry.App, is SummonEntry.Favourites, is SummonEntry.Action -> Unit
-                }
-                if (showHint) {
-                    GlowText(
-                        stringResource(readout.hint.label()),
-                        MaterialTheme.typography.labelMedium,
-                        light,
-                        summonReadoutGlow(HINT_DISTANCE_DP),
-                    )
+                    when (entry) {
+                        is SummonEntry.Glance ->
+                            Box(Modifier.fillMaxWidth().height(GLANCE_HEIGHT)) {
+                                GlanceWidget(kind = entry.kind, span = entry.kind.defaultSpan, interactive = { false })
+                            }
+                        is SummonEntry.Folder -> FolderApps(entry, appIconLoader)
+                        is SummonEntry.App, is SummonEntry.Favourites, is SummonEntry.Action -> Unit
+                    }
+                    if (showHint) {
+                        GlowText(
+                            stringResource(readout.hint.label()),
+                            MaterialTheme.typography.labelMedium,
+                            light,
+                            summonReadoutGlow(HINT_DISTANCE_DP),
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+/** The part of the screen the readout may use: all of it, one half, or the part above the fold. */
+private fun SummonReadoutPlacement.areaAlignment(): Alignment =
+    when (this) {
+        SummonReadoutPlacement.RIGHT_HALF -> AbsoluteAlignment.TopRight
+        SummonReadoutPlacement.LEFT_HALF, SummonReadoutPlacement.ABOVE_FOLD -> AbsoluteAlignment.TopLeft
+        SummonReadoutPlacement.TOP, SummonReadoutPlacement.BOTTOM -> Alignment.TopStart
+    }
+
+private fun SummonReadoutPlacement.areaSize(foldTopFraction: Float?): Modifier =
+    when (this) {
+        SummonReadoutPlacement.LEFT_HALF, SummonReadoutPlacement.RIGHT_HALF ->
+            Modifier.fillMaxHeight().fillMaxWidth(HALF)
+        SummonReadoutPlacement.ABOVE_FOLD -> Modifier.fillMaxWidth().fillMaxHeight(foldTopFraction ?: HALF)
+        SummonReadoutPlacement.TOP, SummonReadoutPlacement.BOTTOM -> Modifier.fillMaxSize()
+    }
+
+/** Where the card sits in its area: away from the thumb on one screen, centred in a half or above the fold. */
+private fun SummonReadoutPlacement.cardAlignment(): Alignment =
+    when (this) {
+        SummonReadoutPlacement.TOP, SummonReadoutPlacement.LEFT_HALF, SummonReadoutPlacement.RIGHT_HALF ->
+            Alignment.TopCenter
+        SummonReadoutPlacement.BOTTOM -> Alignment.BottomCenter
+        SummonReadoutPlacement.ABOVE_FOLD -> Alignment.Center
+    }
+
+private const val HALF = 0.5f
 
 @Composable
 private fun ReadoutHeader(

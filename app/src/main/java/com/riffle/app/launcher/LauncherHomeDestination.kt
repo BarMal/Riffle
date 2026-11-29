@@ -397,6 +397,7 @@ private fun HomeDestinationContent(
                         key(plan.currentMode, features.homeMode, features.summon) {
                             if (features.summon) {
                                 SummonHome(
+                                    windowLayout = adaptiveStageWindowLayout,
                                     state = plan.stateFor(plan.currentMode),
                                     features = features,
                                     appIconLoader = appIconLoader,
