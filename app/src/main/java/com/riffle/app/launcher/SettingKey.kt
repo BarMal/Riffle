@@ -35,6 +35,12 @@ enum class SettingKey(
         R.string.setting_summon_collections_keywords,
     ),
     SUMMON_HINTS(SettingsPage.SUMMON, R.string.setting_summon_hints, R.string.setting_summon_hints_keywords),
+    SUMMON_DOCK(SettingsPage.SUMMON, R.string.setting_summon_dock, R.string.setting_summon_dock_keywords),
+    SUMMON_DOCK_SHOWN(
+        SettingsPage.SUMMON,
+        R.string.setting_summon_dock_shown,
+        R.string.setting_summon_dock_shown_keywords,
+    ),
     SUMMON_ARM_TIME(SettingsPage.SUMMON, R.string.setting_summon_arm_time, R.string.setting_summon_timing_keywords),
     SUMMON_PREVIEW_TIME(
         SettingsPage.SUMMON,

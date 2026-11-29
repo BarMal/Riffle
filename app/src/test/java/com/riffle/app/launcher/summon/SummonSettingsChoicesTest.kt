@@ -19,6 +19,7 @@ import com.riffle.core.domain.launcher.home.LauncherViewMode
 import com.riffle.core.domain.launcher.home.WidgetItem
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
+import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonSettings
@@ -26,6 +27,7 @@ import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.homeFolderCollectionId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SummonSettingsChoicesTest {
@@ -113,9 +115,20 @@ class SummonSettingsChoicesTest {
         val id = SummonCollectionId("c")
         val settings =
             SummonSettings(slots = listOf(search), collections = listOf(SummonCollection(id, "C", listOf(search))))
-        val others = SummonLauncherAction.entries.drop(1).map { SummonSlot.Shortcut(SummonShortcut.Launcher(it)) }
+        val others =
+            (SummonLauncherAction.entries.drop(1) - SummonLauncherAction.TOGGLE_DOCK).map {
+                SummonSlot.Shortcut(SummonShortcut.Launcher(it))
+            }
         assertEquals(others, summonAddChoices(settings, layout, installed).shortcuts)
         assertEquals(others, summonCollectionAddChoices(settings, id, installed).shortcuts)
+    }
+
+    @Test
+    fun theDockToggleIsOfferedOnlyWhileTheDockIsDocked() {
+        val toggle = SummonSlot.Shortcut(SummonShortcut.Launcher(SummonLauncherAction.TOGGLE_DOCK))
+        assertTrue(toggle !in summonAddChoices(SummonSettings(), layout, installed).shortcuts)
+        val docked = SummonSettings(dockMode = SummonDockMode.DOCKED)
+        assertTrue(toggle in summonAddChoices(docked, layout, installed).shortcuts)
     }
 
     @Test

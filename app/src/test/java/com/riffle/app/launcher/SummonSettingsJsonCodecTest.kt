@@ -12,6 +12,7 @@ import com.riffle.core.domain.launcher.summon.DirectionsApp
 import com.riffle.core.domain.launcher.summon.GeoPoint
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
+import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonKeepGesture
 import com.riffle.core.domain.launcher.summon.SummonLauncherAction
@@ -56,6 +57,8 @@ class SummonSettingsJsonCodecTest {
             showHints = false,
             iconSizeDp = 52,
             keepGesture = SummonKeepGesture.REST_TO_LOCK,
+            dockMode = SummonDockMode.DOCKED,
+            dockShown = false,
         )
 
     @Test

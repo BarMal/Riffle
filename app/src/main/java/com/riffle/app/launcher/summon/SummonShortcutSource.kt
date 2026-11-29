@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
@@ -36,6 +37,8 @@ import com.riffle.core.domain.launcher.summon.launch
 internal data class SummonShortcutSource(
     val actions: Set<SummonLauncherAction> = SummonLauncherAction.entries.toSet(),
     val appShortcuts: AppShortcutsByApp = emptyMap(),
+    /** What the Dock toggle does: show or hide a docked Dock; null while the Dock floats, which leaves it off. */
+    val dockToggle: LauncherShellAction? = null,
     val label: (SummonShortcut) -> String = { it.toString() },
 )
 
@@ -48,9 +51,10 @@ internal fun summonShortcutEntry(
     val apps = installed.filter { it.enabled }.associateBy { it.identity }
     return when (shortcut) {
         is SummonShortcut.Launcher ->
-            shortcut.action.takeIf { it in source.actions }?.let {
-                SummonEntry.Action(null, source.label(shortcut), it.shellAction)
-            }
+            shortcut.action
+                .takeIf { it in source.actions }
+                ?.let { if (it == SummonLauncherAction.TOGGLE_DOCK) source.dockToggle else it.shellAction }
+                ?.let { SummonEntry.Action(null, source.label(shortcut), it) }
         is SummonShortcut.Directions -> {
             val app = installed.firstOrNull { it.enabled && it.identity.packageName.value == shortcut.app.packageName }
             shortcut.launch()?.let {
@@ -100,7 +104,8 @@ private fun appActionEntry(
         ?.takeIf { action.app in apps }
         ?.let { live -> SummonEntry.Action(action.app, live.shortLabel, LauncherShellAction.LaunchAppShortcut(live)) }
 
-private val SummonLauncherAction.shellAction: LauncherShellAction
+/** What a launcher action does; the Dock toggle depends on the settings, so the ring's source gives it. */
+private val SummonLauncherAction.shellAction: LauncherShellAction?
     get() =
         when (this) {
             SummonLauncherAction.SEARCH -> LauncherShellAction.OpenSearch
@@ -110,6 +115,7 @@ private val SummonLauncherAction.shellAction: LauncherShellAction
             SummonLauncherAction.SUMMON_SETTINGS -> LauncherShellAction.OpenSettingsPage(SettingsPage.SUMMON)
             SummonLauncherAction.TURN_OFF_SUMMON -> LauncherShellAction.SetSummonMode(false)
             SummonLauncherAction.CHANGE_WALLPAPER -> LauncherShellAction.ChangeWallpaper
+            SummonLauncherAction.TOGGLE_DOCK -> null
         }
 
 internal val DirectionsApp.packageName: String
@@ -167,6 +173,7 @@ private val SummonLauncherAction.labelRes: Int
             SummonLauncherAction.SUMMON_SETTINGS -> R.string.summon_menu_summon_settings
             SummonLauncherAction.TURN_OFF_SUMMON -> R.string.summon_menu_leave
             SummonLauncherAction.CHANGE_WALLPAPER -> R.string.summon_action_change_wallpaper
+            SummonLauncherAction.TOGGLE_DOCK -> R.string.summon_action_toggle_dock
         }
 
 /** The glyph for an action with no app icon to show: App info, a launcher action, a link, or a request (a lock). */
@@ -179,6 +186,7 @@ internal fun LauncherShellAction.summonGlyph(): ImageVector =
         LauncherShellAction.OpenSettings, is LauncherShellAction.OpenSettingsPage -> Icons.Filled.Settings
         is LauncherShellAction.SetSummonMode -> Icons.AutoMirrored.Filled.ExitToApp
         LauncherShellAction.ChangeWallpaper -> Icons.Filled.Home
+        is LauncherShellAction.SetSummonSettings -> Icons.Filled.Menu
         is LauncherShellAction.OpenSummonLink ->
             if (launch.packageName == null) Icons.AutoMirrored.Filled.Send else Icons.Filled.Place
         else -> Icons.Filled.Lock
@@ -187,7 +195,7 @@ internal fun LauncherShellAction.summonGlyph(): ImageVector =
 /** The glyph a shortcut shows where there is no app icon for it. */
 internal fun SummonShortcut.glyph(): ImageVector =
     when (this) {
-        is SummonShortcut.Launcher -> action.shellAction.summonGlyph()
+        is SummonShortcut.Launcher -> action.shellAction?.summonGlyph() ?: Icons.Filled.Menu
         is SummonShortcut.Directions -> Icons.Filled.Place
         is SummonShortcut.Link -> Icons.AutoMirrored.Filled.Send
         is SummonShortcut.Pair, is SummonShortcut.AppAction -> Icons.AutoMirrored.Filled.List

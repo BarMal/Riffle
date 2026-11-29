@@ -18,6 +18,9 @@ enum class SummonLauncherAction {
     SUMMON_SETTINGS,
     TURN_OFF_SUMMON,
     CHANGE_WALLPAPER,
+
+    /** Shows or hides a docked Dock; offered only while the Dock is docked. */
+    TOGGLE_DOCK,
 }
 
 enum class DirectionsApp { GOOGLE_MAPS, CITYMAPPER }

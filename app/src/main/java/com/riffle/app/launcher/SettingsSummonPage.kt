@@ -203,6 +203,7 @@ internal fun SettingsSummonPageContent(
             checked = summon.showHints,
             onCheckedChange = { on -> set(summon.copy(showHints = on)) },
         )
+        SummonDockSettings(summon, set)
     }
 
     SettingsSection(title = stringResource(R.string.setting_summon_timing_section)) {

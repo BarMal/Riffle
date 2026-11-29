@@ -359,6 +359,7 @@ private fun HomeDestinationContent(
         // The hint on screen and the touches that end it (ADR 0003, Amendment 21): the press hint draws the Stream
         // handle while it stands, and any touch anywhere under the root puts a hint away.
         val hintStage = remember { HintStage() }
+        val summonDock = features.summon && state.launcherSettings.summon.showsDock
         ProvideLiquidGlassBackdrop { backdropCapture ->
             Box(
                 modifier =
@@ -372,8 +373,8 @@ private fun HomeDestinationContent(
                 // The one dock, outside the mode surface: composed at the same place whichever surface runs below
                 // (#1205, Decision 2). Composed first so the mode's overlays cover it; the grid's own frame sits
                 // beneath it (see HOME_CONTENT_Z_INDEX). The dock never moves with a pull: it is the handle.
-                // Summon draws its own Favourites row only when asked for: the Dock is not drawn under it.
-                if (!features.summon) {
+                // Under Summon the Dock stands only docked and showing; floating, Summon's Favourites row holds it.
+                if (!features.summon || summonDock) {
                     HomeDockHost(
                         layout = dockHostState.homeLayout,
                         installedApps = dockHostState.installedApps,
@@ -410,7 +411,21 @@ private fun HomeDestinationContent(
                                         Modifier
                                             .zIndex(HOME_CONTENT_Z_INDEX)
                                             .then(pull.homeModifier(libraryShown = shownLibraryForHome))
-                                            .then(coveredSemantics),
+                                            .then(coveredSemantics)
+                                            .then(
+                                                if (summonDock) {
+                                                    // Summon keeps clear of the Dock, which keeps its own touches.
+                                                    Modifier.dockInteractionPadding(
+                                                        plan.dockEdge,
+                                                        dockHost.reservedExtent(
+                                                            dockHostState.homeLayout,
+                                                            plan.dockEdge,
+                                                        ),
+                                                    )
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
                                 )
                             } else if (features.homeMode == HomeMode.AppLibrary) {
                                 AppLibraryHome(
