@@ -25,6 +25,7 @@ import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.designsystem.GlassWeight
 import com.riffle.core.domain.launcher.home.AppShortcutItem
 import com.riffle.core.domain.launcher.home.WidgetItem
+import com.riffle.core.domain.launcher.summon.SummonSettings
 
 internal enum class ShortcutContextSurface {
     HOME,
@@ -51,6 +52,8 @@ internal fun shortcutContextMenuItems(
     surface: ShortcutContextSurface,
     text: SettingsText,
     appShortcuts: List<AppShortcut> = emptyList(),
+    /** Summon's ring, once it is set up: the app can then be added to it from here too. */
+    summon: SummonSettings? = null,
 ): List<ShortcutContextMenuItem> {
     val platformShortcutItems =
         appShortcuts.map { appShortcut ->
@@ -61,24 +64,25 @@ internal fun shortcutContextMenuItems(
             )
         }
     val managementItems =
-        listOf(
-            ShortcutContextMenuItem(
-                label = text.text(R.string.menu_app_info),
-                action = shortcut.openAppInfoAction(),
-            ),
-            ShortcutContextMenuItem(
-                label = text.text(R.string.menu_change_icon),
-                action = LauncherShellAction.OpenChangeIcon(shortcut.appIdentity, shortcut.label),
-            ),
-            ShortcutContextMenuItem(
-                label = text.text(R.string.menu_hide_app),
-                action = LauncherShellAction.HideApp(shortcut.appIdentity),
-            ),
-            ShortcutContextMenuItem(
-                label = text.text(R.string.menu_uninstall),
-                action = LauncherShellAction.UninstallApp(shortcut.appIdentity),
-            ),
-        ) +
+        listOfNotNull(summon?.let { summonMenuItem(it, shortcut.appIdentity, text) }) +
+            listOf(
+                ShortcutContextMenuItem(
+                    label = text.text(R.string.menu_app_info),
+                    action = shortcut.openAppInfoAction(),
+                ),
+                ShortcutContextMenuItem(
+                    label = text.text(R.string.menu_change_icon),
+                    action = LauncherShellAction.OpenChangeIcon(shortcut.appIdentity, shortcut.label),
+                ),
+                ShortcutContextMenuItem(
+                    label = text.text(R.string.menu_hide_app),
+                    action = LauncherShellAction.HideApp(shortcut.appIdentity),
+                ),
+                ShortcutContextMenuItem(
+                    label = text.text(R.string.menu_uninstall),
+                    action = LauncherShellAction.UninstallApp(shortcut.appIdentity),
+                ),
+            ) +
             surface.dockManagementItems(shortcut, text) +
             ShortcutContextMenuItem(
                 label = surface.removeLabel(text),

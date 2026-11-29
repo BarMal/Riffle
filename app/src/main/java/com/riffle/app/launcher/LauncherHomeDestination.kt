@@ -348,6 +348,7 @@ private fun HomeDestinationContent(
     // surface on Home floats above.
     CompositionLocalProvider(
         LocalGlanceHost provides glanceHost,
+        LocalSummonRing provides state.launcherSettings.summon.forMenus(),
         LocalCardRects provides stream?.dock?.cardRects,
         LocalDockFan provides pull.fanSource,
         LocalLauncherHaptics provides tickHaptics,

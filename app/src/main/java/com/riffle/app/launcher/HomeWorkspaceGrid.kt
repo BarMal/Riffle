@@ -592,6 +592,7 @@ private fun HomeShortcut(
                     surface = presentation.contextSurface,
                     appShortcuts = presentation.appShortcuts,
                     text = rememberSettingsText(),
+                    summon = LocalSummonRing.current,
                 ),
             onDismissRequest = { isContextMenuExpanded.value = false },
             onAction = actions.onAction,
