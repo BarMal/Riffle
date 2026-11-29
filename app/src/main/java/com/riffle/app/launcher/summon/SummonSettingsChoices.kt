@@ -37,7 +37,8 @@ internal fun summonAddChoices(
             .map { SummonSlot.Folder(it.id) }
     val collections = settings.collections.map { SummonSlot.Collection(it.id) }
     return SummonAddChoices(
-        places = (listOf(SummonSlot.Favourites) + collections + folders).filterNot { it in taken },
+        places =
+            (listOf(SummonSlot.Favourites, SummonSlot.MostUsed) + collections + folders).filterNot { it in taken },
         glances = GlanceWidgetKind.entries.map(SummonSlot::Glance).filterNot { it in taken },
         apps =
             installed

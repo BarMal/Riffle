@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -35,9 +37,11 @@ import com.riffle.app.launcher.AppIconLoader
 import com.riffle.app.launcher.LauncherHaptics
 import com.riffle.app.launcher.LauncherShellAction
 import com.riffle.app.launcher.LauncherWidgetRenderers
+import com.riffle.app.launcher.apps.AndroidRecentAppRepository
 import com.riffle.app.launcher.designsystem.RiffleSpacing
 import com.riffle.app.launcher.glance.labelRes
 import com.riffle.core.domain.launcher.LauncherShellState
+import com.riffle.core.domain.launcher.apps.AppPackageName
 import com.riffle.core.domain.launcher.settings.EffectiveFeatures
 import com.riffle.core.domain.launcher.summon.RingBounds
 import com.riffle.core.domain.launcher.summon.SummonEvent
@@ -46,7 +50,9 @@ import com.riffle.core.domain.launcher.summon.SummonKeepGesture
 import com.riffle.core.domain.launcher.summon.SummonPhase
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.SummonTimings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private val RING_RADIUS = 108.dp
 private val SLOT_CLEARANCE = 34.dp
@@ -69,7 +75,9 @@ internal fun SummonHome(
     modifier: Modifier = Modifier,
 ) {
     val settings = state.launcherSettings.summon
-    val model = rememberSummonRingModel(state)
+    // Most used is read again each time the ring opens, so it follows what was just used.
+    val ringOpen = remember { mutableStateOf(false) }
+    val model = rememberSummonRingModel(state, rememberSummonMostUsed(state, ringOpen.value))
     // A ring saved before collections may still hold Home folders: saving it copies them into collections, once.
     LaunchedEffect(settings.slots) {
         if (settings.slots.any { it is SummonSlot.Folder }) onAction(LauncherShellAction.SetSummonSettings(settings))
@@ -88,6 +96,8 @@ internal fun SummonHome(
                     config = { latest.value.config },
                 )
             }
+
+        LaunchedEffect(controller.phase is SummonPhase.Open) { ringOpen.value = controller.phase is SummonPhase.Open }
 
         // Time-based steps (arming, previews, opening a folder, going back) wait for the reducer's next deadline.
         LaunchedEffect(controller.phase) {
@@ -189,7 +199,10 @@ private class SummonInputs(
 )
 
 @Composable
-private fun rememberSummonRingModel(state: LauncherShellState): SummonRingModel {
+private fun rememberSummonRingModel(
+    state: LauncherShellState,
+    mostUsed: SummonMostUsed?,
+): SummonRingModel {
     val context = LocalContext.current
     val favouritesLabel = stringResource(R.string.summon_favourites)
     val appInfoLabel = stringResource(R.string.menu_app_info)
@@ -202,6 +215,7 @@ private fun rememberSummonRingModel(state: LauncherShellState): SummonRingModel 
         state.appShortcutsByApp,
         favouritesLabel,
         appInfoLabel,
+        mostUsed,
     ) {
         SummonRingModel.from(
             settings = settings,
@@ -210,10 +224,59 @@ private fun rememberSummonRingModel(state: LauncherShellState): SummonRingModel 
             glanceLabel = { kind -> context.getString(kind.labelRes()) },
             favouritesLabel = favouritesLabel,
             notifications = state.notificationGroupsByApp,
-            actions = SummonAppActionSource(state.appShortcutsByApp, appInfoLabel),
+            extras =
+                SummonRingExtras(
+                    actions = SummonAppActionSource(state.appShortcutsByApp, appInfoLabel),
+                    mostUsed = mostUsed,
+                ),
         )
     }
 }
+
+/**
+ * Most used, read from usage stats off the main thread whenever [refresh] changes (each time the ring arms), and only
+ * when a Most used slot is on the ring or in a collection. Null until it has been read, or when there is none.
+ */
+@Composable
+private fun rememberSummonMostUsed(
+    state: LauncherShellState,
+    refresh: Boolean,
+): SummonMostUsed? {
+    val context = LocalContext.current
+    val label = stringResource(R.string.summon_most_used)
+    val settings = state.launcherSettings.summon
+    val wanted =
+        SummonSlot.MostUsed in settings.slots || settings.collections.any { SummonSlot.MostUsed in it.items }
+    val installed = state.installedApps
+    val mostUsed by produceState<SummonMostUsed?>(null, wanted, installed, refresh, label) {
+        value =
+            if (!wanted) {
+                null
+            } else {
+                withContext(Dispatchers.IO) {
+                    val repository = AndroidRecentAppRepository(context, lookbackMillis = MOST_USED_LOOKBACK_MILLIS)
+                    val access = repository.canReadRecentApps()
+                    SummonMostUsed(
+                        label = label,
+                        hasAccess = access,
+                        apps =
+                            if (access) {
+                                summonMostUsedApps(
+                                    repository.recentAppUsages(),
+                                    installed,
+                                    AppPackageName(context.packageName),
+                                )
+                            } else {
+                                emptyList()
+                            },
+                    )
+                }
+            }
+    }
+    return mostUsed
+}
+
+private const val MOST_USED_LOOKBACK_MILLIS = 7L * 24 * 60 * 60 * 1_000
 
 /** Sizes in pixels for this window: slot centres stay inside the system bars by half a slot. */
 @Composable

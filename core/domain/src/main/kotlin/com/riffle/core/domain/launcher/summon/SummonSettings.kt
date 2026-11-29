@@ -31,6 +31,9 @@ sealed interface SummonSlot {
     /** The Dock's pinned apps: the only way the Dock appears while Summon is on. */
     data object Favourites : SummonSlot
 
+    /** The apps used most lately (from usage access), as a level of their own; asks for usage access without it. */
+    data object MostUsed : SummonSlot
+
     /** One of Summon's own collections ([SummonSettings.collections]); one that no longer exists is skipped. */
     data class Collection(val id: SummonCollectionId) : SummonSlot
 }

@@ -253,6 +253,7 @@ private fun rememberSummonSlotLabel(
 ): (SummonSlot) -> String {
     val context = LocalContext.current
     val favourites = stringResource(R.string.summon_favourites)
+    val mostUsed = stringResource(R.string.summon_most_used)
     val apps = installed.associate { it.identity to it.label }
     val folders = layout.pages.flatMap { it.items }.filterIsInstance<FolderItem>().associate { it.id to it.label }
     return { slot ->
@@ -262,6 +263,7 @@ private fun rememberSummonSlotLabel(
             is SummonSlot.Glance -> context.getString(slot.kind.labelRes())
             SummonSlot.Favourites -> favourites
             is SummonSlot.Collection -> collections.firstOrNull { it.id == slot.id }?.name ?: slot.id.value
+            SummonSlot.MostUsed -> mostUsed
         }
     }
 }

@@ -52,13 +52,16 @@ internal sealed interface SummonEntry {
         val apps: List<App> get() = items.filterIsInstance<App>()
     }
 
-    /** One of an app's quick actions (a shortcut, or App info): letting go on it runs [action]. */
+    /**
+     * Something letting go runs: one of [app]'s quick actions (a shortcut, or App info), or, with no app, a request
+     * such as Most used's for usage access.
+     */
     data class Action(
-        val app: AppIdentity,
+        val app: AppIdentity?,
         override val label: String,
         val action: LauncherShellAction,
     ) : SummonEntry {
-        override val key: String get() = "action:${app.packageName.value}:$label"
+        override val key: String get() = "action:${app?.packageName?.value}:$label"
         override val role: SummonSlotRole get() = SummonSlotRole.APP
     }
 
@@ -119,7 +122,7 @@ internal class SummonRingModel private constructor(
             glanceLabel: (GlanceWidgetKind) -> String,
             favouritesLabel: String,
             notifications: List<AppNotificationGroup> = emptyList(),
-            actions: SummonAppActionSource = SummonAppActionSource(),
+            extras: SummonRingExtras = SummonRingExtras(),
         ): SummonRingModel {
             val labels = installed.filter { it.enabled }.associate { it.identity to it.label }
             val groups = notifications.associateBy { it.packageName to it.profileId }
@@ -130,7 +133,7 @@ internal class SummonRingModel private constructor(
                         identity = identity,
                         label = label,
                         notifications = groups[identity.packageName to identity.profile.id],
-                        actions = actions.actionsOf(identity),
+                        actions = extras.actions.actionsOf(identity),
                     )
                 }
 
@@ -169,6 +172,7 @@ internal class SummonRingModel private constructor(
                             )
                         }
                     is SummonSlot.Glance -> SummonEntry.Glance(slot.kind, glanceLabel(slot.kind))
+                    SummonSlot.MostUsed -> extras.mostUsed?.let { mostUsedEntry(it, ::appEntry) }
                     SummonSlot.Favourites ->
                         SummonEntry.Favourites(
                             favouritesLabel,
@@ -180,6 +184,25 @@ internal class SummonRingModel private constructor(
         }
     }
 }
+
+/** What the ring needs beyond the settings and Home: each app's quick actions, and Most used. */
+internal data class SummonRingExtras(
+    val actions: SummonAppActionSource = SummonAppActionSource(),
+    val mostUsed: SummonMostUsed? = null,
+)
+
+private const val MOST_USED_ID = "most-used"
+
+/** Most used as a level of its apps; without usage access, an entry that asks for it. */
+private fun mostUsedEntry(
+    mostUsed: SummonMostUsed,
+    appEntry: (AppIdentity) -> SummonEntry.App?,
+): SummonEntry =
+    if (mostUsed.hasAccess) {
+        SummonEntry.Folder(MOST_USED_ID, mostUsed.label, mostUsed.apps.mapNotNull(appEntry))
+    } else {
+        SummonEntry.Action(null, mostUsed.label, LauncherShellAction.RequestUsageAccess)
+    }
 
 /** Where an app's quick actions come from: its shortcuts, and App info when there is a label for it. */
 internal data class SummonAppActionSource(

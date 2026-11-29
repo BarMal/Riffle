@@ -20,6 +20,7 @@ private const val KIND_FOLDER = "folder"
 private const val KIND_GLANCE = "glance"
 private const val KIND_FAVOURITES = "favourites"
 private const val KIND_COLLECTION = "collection"
+private const val KIND_MOST_USED = "most_used"
 private const val KIND_NONE = "none"
 private const val KIND_CLOCK = "clock"
 private const val KIND_CLOCK_AND_DATE = "clock_and_date"
@@ -85,6 +86,7 @@ private fun encodeSummonSlot(slot: SummonSlot): JSONObject =
         is SummonSlot.Glance -> JSONObject().put("kind", KIND_GLANCE).put("widget", slot.kind.storedId)
         SummonSlot.Favourites -> JSONObject().put("kind", KIND_FAVOURITES)
         is SummonSlot.Collection -> JSONObject().put("kind", KIND_COLLECTION).put("id", slot.id.value)
+        SummonSlot.MostUsed -> JSONObject().put("kind", KIND_MOST_USED)
     }
 
 private fun encodeCollection(collection: SummonCollection): JSONObject =
@@ -121,6 +123,7 @@ private fun JSONObject.toSummonSlot(): SummonSlot? =
         KIND_FOLDER -> optString("id").takeIf(String::isNotBlank)?.let { SummonSlot.Folder(LauncherItemId(it)) }
         KIND_GLANCE -> glanceKind(optString("widget"))?.let(SummonSlot::Glance)
         KIND_FAVOURITES -> SummonSlot.Favourites
+        KIND_MOST_USED -> SummonSlot.MostUsed
         KIND_COLLECTION ->
             optString(
                 "id",

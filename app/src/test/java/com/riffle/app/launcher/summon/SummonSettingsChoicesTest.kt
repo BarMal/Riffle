@@ -54,7 +54,10 @@ class SummonSettingsChoicesTest {
         val settings =
             SummonSettings(slots = listOf(SummonSlot.App(app("maps")), SummonSlot.Glance(GlanceWidgetKind.NOW_PLAYING)))
         val choices = summonAddChoices(settings, layout, installed)
-        assertEquals(listOf(SummonSlot.Favourites, SummonSlot.Folder(LauncherItemId("work"))), choices.places)
+        assertEquals(
+            listOf(SummonSlot.Favourites, SummonSlot.MostUsed, SummonSlot.Folder(LauncherItemId("work"))),
+            choices.places,
+        )
         assertEquals(
             listOf(SummonSlot.Glance(GlanceWidgetKind.NEXT_EVENT), SummonSlot.Glance(GlanceWidgetKind.TOP_STORY)),
             choices.glances,
@@ -75,7 +78,7 @@ class SummonSettingsChoicesTest {
                     ),
             )
         assertEquals(
-            listOf(SummonSlot.Favourites, SummonSlot.Collection(mine)),
+            listOf(SummonSlot.Favourites, SummonSlot.MostUsed, SummonSlot.Collection(mine)),
             summonAddChoices(settings, layout, installed).places,
         )
     }
