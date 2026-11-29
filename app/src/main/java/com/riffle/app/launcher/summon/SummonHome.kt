@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -85,6 +87,7 @@ internal fun SummonHome(
     val settings = state.launcherSettings.summon
     // Most used is read again each time the ring opens, so it follows what was just used.
     val ringOpen = remember { mutableStateOf(false) }
+    val editing = rememberSaveable { mutableStateOf(false) }
     val model = rememberSummonRingModel(state, rememberSummonMostUsed(state, ringOpen.value))
     // A ring saved before collections may still hold Home folders: saving it copies them into collections, once.
     LaunchedEffect(settings.slots) {
@@ -134,7 +137,7 @@ internal fun SummonHome(
                     }.summonInput(controller),
         ) {
             val open = controller.phase as? SummonPhase.Open
-            val calm = open == null && !controller.menuOpen && controller.keptCard == null
+            val calm = open == null && !controller.menuOpen && controller.keptCard == null && !editing.value
             AnimatedVisibility(visible = calm, enter = fadeIn(), exit = fadeOut()) {
                 SummonHeaderArea(
                     header = settings.header,
@@ -148,23 +151,49 @@ internal fun SummonHome(
                 SummonOpenRing(open, model, appIconLoader, state, controller, insets, screen)
             }
         }
-        controller.keptCard?.let { card ->
-            SummonKeptCard(
-                entry = card,
-                appIconLoader = appIconLoader,
-                onAction = onAction,
-                onDismiss = { controller.keptCard = null },
-            )
-        }
-        if (controller.menuOpen) {
-            SummonMenu(
-                model = model,
-                features = features,
-                appIconLoader = appIconLoader,
-                onAction = onAction,
-                onDismiss = { controller.menuOpen = false },
-            )
-        }
+        SummonOverlays(state, model, features, appIconLoader, onAction, controller, editing)
+    }
+}
+
+/** What opens over Summon Home: a kept card, the menu, and the ring's editor. */
+@Composable
+@Suppress("LongParameterList") // The shell's dependencies plus the two things that open these.
+private fun SummonOverlays(
+    state: LauncherShellState,
+    model: SummonRingModel,
+    features: EffectiveFeatures,
+    appIconLoader: AppIconLoader,
+    onAction: (LauncherShellAction) -> Unit,
+    controller: SummonController,
+    editing: MutableState<Boolean>,
+) {
+    controller.keptCard?.let { card ->
+        SummonKeptCard(
+            entry = card,
+            appIconLoader = appIconLoader,
+            onAction = onAction,
+            onDismiss = { controller.keptCard = null },
+        )
+    }
+    if (controller.menuOpen) {
+        SummonMenu(
+            model = model,
+            features = features,
+            appIconLoader = appIconLoader,
+            onAction = onAction,
+            onDismiss = { controller.menuOpen = false },
+            onEditRing = { editing.value = true },
+        )
+    }
+    if (editing.value) {
+        SummonRingEditor(
+            summon = state.launcherSettings.summon,
+            layout = state.homeLayout,
+            installed = state.installedApps,
+            appIconLoader = appIconLoader,
+            onAction = onAction,
+            onClose = { editing.value = false },
+        )
     }
 }
 

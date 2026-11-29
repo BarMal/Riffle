@@ -70,4 +70,23 @@ class SummonDestinationsTest {
         assertEquals(SummonSlot.App(app("x")), intoWork.collection(work)?.items?.first())
         assertEquals(settings, settings.withSlotInsertedIn(SummonDestination.Ring, SummonSlot.App(app("maps")), 1))
     }
+
+    @Test
+    fun eachPlaceListsWhatItShowsAndAnItemCanBeTakenOutOfIt() {
+        assertEquals(
+            listOf(SummonSlot.App(app("maps")), SummonSlot.Collection(work)),
+            settings.itemsIn(SummonDestination.Ring),
+        )
+        assertEquals(
+            listOf(SummonSlot.Collection(work)),
+            settings.withoutItemIn(SummonDestination.Ring, 0).itemsIn(SummonDestination.Ring),
+        )
+        assertEquals(
+            listOf<SummonSlot>(SummonSlot.Collection(tools)),
+            settings.withoutItemIn(
+                SummonDestination.InCollection(work),
+                0,
+            ).itemsIn(SummonDestination.InCollection(work)),
+        )
+    }
 }

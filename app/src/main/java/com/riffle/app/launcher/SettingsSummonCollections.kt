@@ -131,7 +131,7 @@ private fun SuggestedGroups(
 }
 
 @Composable
-private fun SummonCollectionEditor(
+internal fun SummonCollectionEditor(
     collection: SummonCollection,
     summon: SummonSettings,
     installed: List<InstalledApp>,

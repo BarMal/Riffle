@@ -252,7 +252,7 @@ private fun TimingSlider(
 
 /** A slot's name in Settings: the app's or folder's label, a glance's name, or Favourites. */
 @Composable
-private fun rememberSummonSlotLabel(
+internal fun rememberSummonSlotLabel(
     layout: HomeLayout,
     installed: List<InstalledApp>,
     collections: List<SummonCollection>,
