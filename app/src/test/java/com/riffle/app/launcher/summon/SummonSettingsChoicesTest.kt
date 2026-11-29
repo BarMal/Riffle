@@ -20,7 +20,7 @@ import com.riffle.core.domain.launcher.home.WidgetItem
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonHeader
-import com.riffle.core.domain.launcher.summon.SummonRifflePlace
+import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
@@ -109,11 +109,11 @@ class SummonSettingsChoicesTest {
 
     @Test
     fun theRifflePlacesNotAlreadyThereAreOfferedAsShortcuts() {
-        val search = SummonSlot.Shortcut(SummonShortcut.Place(SummonRifflePlace.SEARCH))
+        val search = SummonSlot.Shortcut(SummonShortcut.Launcher(SummonLauncherAction.SEARCH))
         val id = SummonCollectionId("c")
         val settings =
             SummonSettings(slots = listOf(search), collections = listOf(SummonCollection(id, "C", listOf(search))))
-        val others = SummonRifflePlace.entries.drop(1).map { SummonSlot.Shortcut(SummonShortcut.Place(it)) }
+        val others = SummonLauncherAction.entries.drop(1).map { SummonSlot.Shortcut(SummonShortcut.Launcher(it)) }
         assertEquals(others, summonAddChoices(settings, layout, installed).shortcuts)
         assertEquals(others, summonCollectionAddChoices(settings, id, installed).shortcuts)
     }

@@ -141,7 +141,7 @@ internal fun SummonRingEditor(
                 when (slot) {
                     is SummonSlot.Collection -> path = path + slot.id.value
                     is SummonSlot.App -> onAction(LauncherShellAction.OpenChangeIcon(slot.identity, label(slot)))
-                    is SummonSlot.Shortcut -> if (slot.shortcut !is SummonShortcut.Place) editingShortcut = index
+                    is SummonSlot.Shortcut -> if (slot.shortcut !is SummonShortcut.Launcher) editingShortcut = index
                     else -> Unit
                 }
             },
@@ -348,7 +348,7 @@ private fun ShortcutEditor(
         is SummonShortcut.Directions ->
             SummonDirectionsDialog(SummonDirectionsDraft.of(shortcut), onSave = onSave, onDismiss = onDismiss)
         is SummonShortcut.Link -> SummonLinkDialog(shortcut, onSave = onSave, onDismiss = onDismiss)
-        is SummonShortcut.Place, is SummonShortcut.Pair, is SummonShortcut.AppAction, null ->
+        is SummonShortcut.Launcher, is SummonShortcut.Pair, is SummonShortcut.AppAction, null ->
             LaunchedEffect(Unit) { onDismiss() }
     }
 }

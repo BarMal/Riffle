@@ -286,7 +286,7 @@ private fun rememberSummonRingModel(
                     actions = SummonAppActionSource(state.appShortcutsByApp, appInfoLabel),
                     mostUsed = mostUsed,
                     shortcuts =
-                        SummonShortcutSource(features.summonPlaces(), state.appShortcutsByApp) {
+                        SummonShortcutSource(features.summonLauncherActions(), state.appShortcutsByApp) {
                             summonShortcutLabel(context, it, appLabels::get)
                         },
                 ),

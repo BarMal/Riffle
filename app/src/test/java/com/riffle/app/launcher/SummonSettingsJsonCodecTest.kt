@@ -14,12 +14,13 @@ import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonKeepGesture
-import com.riffle.core.domain.launcher.summon.SummonRifflePlace
+import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.SummonTimings
 import com.riffle.core.domain.launcher.summon.TravelMode
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,7 +69,7 @@ class SummonSettingsJsonCodecTest {
     @Test
     fun everyShortcutSurvivesARoundTripAndOneThatCannotBeReadIsSkipped() {
         val shortcuts =
-            SummonRifflePlace.entries.map(SummonShortcut::Place) +
+            SummonLauncherAction.entries.map(SummonShortcut::Launcher) +
                 listOf(
                     SummonShortcut.Directions(
                         "Home",
@@ -88,6 +89,19 @@ class SummonSettingsJsonCodecTest {
 
         saved.getJSONObject("summon").getJSONArray("slots").getJSONObject(0).put("place", "TELEPORT")
         assertEquals(settings.slots.drop(1), decodeLauncherSettings(saved.toString()).summon.slots)
+    }
+
+    @Test
+    fun aLauncherActionSavedAsAPlaceStillReads() {
+        val saved = JSONObject(encodeLauncherSettings(LauncherSettings(summon = SummonSettings())))
+        saved.getJSONObject("summon").put(
+            "slots",
+            JSONArray().put(JSONObject().put("kind", "shortcut").put("type", "place").put("place", "LIBRARY")),
+        )
+        assertEquals(
+            listOf(SummonSlot.Shortcut(SummonShortcut.Launcher(SummonLauncherAction.LIBRARY))),
+            decodeLauncherSettings(saved.toString()).summon.slots,
+        )
     }
 
     @Test

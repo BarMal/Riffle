@@ -2,12 +2,13 @@ package com.riffle.app.launcher
 
 import com.riffle.core.domain.launcher.summon.DirectionsApp
 import com.riffle.core.domain.launcher.summon.GeoPoint
-import com.riffle.core.domain.launcher.summon.SummonRifflePlace
+import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.TravelMode
 import org.json.JSONObject
 
 // The `type` strings are stored contracts, as the slot kinds are: never rename one, only add.
+// Launcher actions were first called places; their stored type and field keep that name.
 private const val SHORTCUT_PLACE = "place"
 private const val SHORTCUT_DIRECTIONS = "directions"
 private const val SHORTCUT_LINK = "link"
@@ -17,7 +18,7 @@ private const val SHORTCUT_APP_ACTION = "app_action"
 // Enum values are stored by name: like the kinds, never rename one.
 internal fun encodeSummonShortcut(shortcut: SummonShortcut): JSONObject =
     when (shortcut) {
-        is SummonShortcut.Place -> JSONObject().put("type", SHORTCUT_PLACE).put("place", shortcut.place.name)
+        is SummonShortcut.Launcher -> JSONObject().put("type", SHORTCUT_PLACE).put("place", shortcut.action.name)
         is SummonShortcut.Directions ->
             JSONObject()
                 .put("type", SHORTCUT_DIRECTIONS)
@@ -46,7 +47,7 @@ internal fun encodeSummonShortcut(shortcut: SummonShortcut): JSONObject =
 
 internal fun JSONObject.toSummonShortcut(): SummonShortcut? =
     when (optString("type")) {
-        SHORTCUT_PLACE -> enumNamed<SummonRifflePlace>(optString("place"))?.let(SummonShortcut::Place)
+        SHORTCUT_PLACE -> enumNamed<SummonLauncherAction>(optString("place"))?.let(SummonShortcut::Launcher)
         SHORTCUT_DIRECTIONS -> toDirections()
         SHORTCUT_LINK -> optString("uri").takeIf(String::isNotBlank)?.let { SummonShortcut.Link(optString("name"), it) }
         SHORTCUT_PAIR -> toPair()

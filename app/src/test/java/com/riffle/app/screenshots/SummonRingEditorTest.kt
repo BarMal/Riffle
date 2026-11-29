@@ -18,7 +18,7 @@ import com.riffle.core.domain.launcher.home.LauncherPageId
 import com.riffle.core.domain.launcher.home.LauncherViewMode
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
-import com.riffle.core.domain.launcher.summon.SummonRifflePlace
+import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
@@ -112,7 +112,7 @@ class SummonRingEditorTest {
         val maps = app("maps")
         val travel = SummonCollectionId("travel")
         val travelSlot = SummonSlot.Collection(travel)
-        val search = SummonSlot.Shortcut(SummonShortcut.Place(SummonRifflePlace.SEARCH))
+        val search = SummonSlot.Shortcut(SummonShortcut.Launcher(SummonLauncherAction.SEARCH))
         val summon =
             SummonSettings(
                 slots = listOf(SummonSlot.App(mail), SummonSlot.App(maps), travelSlot),
