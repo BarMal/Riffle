@@ -57,6 +57,7 @@ import com.riffle.app.launcher.SummonAddDialog
 import com.riffle.app.launcher.SummonCollectionEditor
 import com.riffle.app.launcher.designsystem.RiffleSpacing
 import com.riffle.app.launcher.rememberSummonSlotLabel
+import com.riffle.core.domain.launcher.apps.AppShortcutsByApp
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.designsystem.GlassWeight
 import com.riffle.core.domain.launcher.home.HomeLayout
@@ -94,6 +95,7 @@ internal fun SummonRingEditor(
     summon: SummonSettings,
     layout: HomeLayout,
     installed: List<InstalledApp>,
+    appShortcuts: AppShortcutsByApp,
     appIconLoader: AppIconLoader,
     onAction: (LauncherShellAction) -> Unit,
     onClose: () -> Unit,
@@ -150,7 +152,7 @@ internal fun SummonRingEditor(
     if (adding) {
         SummonAddDialog(
             title = stringResource(R.string.summon_editor_add),
-            choices = levelChoices(summon, open, layout, installed),
+            choices = levelChoices(summon, open, layout, installed, appShortcuts),
             label = label,
             onAdd = { slot -> set(summon.withSlotIn(destination, slot)) },
         ) { adding = false }
@@ -168,6 +170,7 @@ internal fun SummonRingEditor(
             collection = editing,
             summon = summon,
             installed = installed,
+            appShortcuts = appShortcuts,
             label = label,
             set = set,
             onDismiss = { editingCollection = false },
@@ -183,15 +186,12 @@ private fun levelChoices(
     open: SummonCollectionId?,
     layout: HomeLayout,
     installed: List<InstalledApp>,
+    appShortcuts: AppShortcutsByApp,
 ): SummonAddChoices =
     if (open == null) {
-        summonAddChoices(
-            summon,
-            layout,
-            installed,
-        )
+        summonAddChoices(summon, layout, installed, appShortcuts)
     } else {
-        summonCollectionAddChoices(summon, open, installed)
+        summonCollectionAddChoices(summon, open, installed, appShortcuts)
     }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -299,8 +299,11 @@ private fun EditorItem(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(EDIT_ITEM_SIZE), contentAlignment = Alignment.Center) {
+                val shortcutApp = (slot as? SummonSlot.Shortcut)?.shortcut?.iconApp()
                 if (slot is SummonSlot.App) {
                     LauncherAppIcon(slot.identity, name, appIconLoader, Modifier.size(EDIT_ICON_SIZE))
+                } else if (shortcutApp != null) {
+                    LauncherAppIcon(shortcutApp, name, appIconLoader, Modifier.size(EDIT_ICON_SIZE))
                 } else if (slot is SummonSlot.Shortcut) {
                     GlassSurface(weight = GlassWeight.Thin, shape = CircleShape) {
                         Box(Modifier.size(EDIT_ICON_SIZE), contentAlignment = Alignment.Center) {
@@ -345,6 +348,7 @@ private fun ShortcutEditor(
         is SummonShortcut.Directions ->
             SummonDirectionsDialog(SummonDirectionsDraft.of(shortcut), onSave = onSave, onDismiss = onDismiss)
         is SummonShortcut.Link -> SummonLinkDialog(shortcut, onSave = onSave, onDismiss = onDismiss)
-        is SummonShortcut.Place, null -> LaunchedEffect(Unit) { onDismiss() }
+        is SummonShortcut.Place, is SummonShortcut.Pair, is SummonShortcut.AppAction, null ->
+            LaunchedEffect(Unit) { onDismiss() }
     }
 }

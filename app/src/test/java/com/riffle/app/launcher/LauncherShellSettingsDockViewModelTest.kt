@@ -227,6 +227,7 @@ class LauncherShellSettingsDockViewModelTest {
                                     openAppInfo = {},
                                     uninstallApp = {},
                                     openSummonLink = {},
+                                    launchAppPair = {},
                                 ),
                             addAppToHome = {},
                             requestAddWidget = {},

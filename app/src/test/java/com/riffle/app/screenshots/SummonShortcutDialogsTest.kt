@@ -17,6 +17,11 @@ import androidx.compose.ui.unit.dp
 import com.riffle.app.launcher.summon.SummonDirectionsDraft
 import com.riffle.app.launcher.summon.SummonDirectionsForm
 import com.riffle.app.launcher.summon.SummonLinkForm
+import com.riffle.app.launcher.summon.SummonPairPicker
+import com.riffle.core.domain.launcher.apps.AppActivityName
+import com.riffle.core.domain.launcher.apps.AppIdentity
+import com.riffle.core.domain.launcher.apps.AppPackageName
+import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.summon.DirectionsApp
 import com.riffle.core.domain.launcher.summon.GeoPoint
 import com.riffle.core.domain.launcher.summon.SummonShortcut
@@ -104,6 +109,23 @@ class SummonShortcutDialogsTest {
         composeRule.waitForIdle()
         assertEquals(TravelMode.WALK, saved.single().mode)
         assertEquals("Gym", saved.single().name)
+    }
+
+    @Test
+    fun aPairIsTheAppOnTheLeftThenADifferentAppBesideIt() {
+        val pairs = mutableListOf<SummonShortcut.Pair>()
+        val mail = AppIdentity(AppPackageName("pkg.mail"), AppActivityName("pkg.mail.Main"))
+        val maps = AppIdentity(AppPackageName("pkg.maps"), AppActivityName("pkg.maps.Main"))
+        composeRule.setContent {
+            SummonPairPicker(listOf(InstalledApp(mail, "Mail"), InstalledApp(maps, "Maps")), { pairs += it }) {}
+        }
+        composeRule.onNodeWithText("Maps").performClick()
+        composeRule.onNodeWithText("Choose the app on the right, beside Maps").assertExists()
+        composeRule.onNodeWithText("Back").performClick()
+        composeRule.onNodeWithText("Mail").performClick()
+        composeRule.onNodeWithText("Mail").assertDoesNotExist()
+        composeRule.onNodeWithText("Maps").performClick()
+        assertEquals(listOf(SummonShortcut.Pair(mail, maps)), pairs)
     }
 
     private fun showDirections(found: GeoPoint?) {

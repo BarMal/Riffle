@@ -17,8 +17,9 @@ internal sealed interface LauncherAppActionRoute {
         val action: LauncherShellAction.OpenAppInfo,
     ) : LauncherAppActionRoute
 
-    data class OpenSummonLink(
-        val action: LauncherShellAction.OpenSummonLink,
+    /** Something a Summon shortcut opens: a link, or a pair. */
+    data class SummonShortcut(
+        val action: LauncherShellAction,
     ) : LauncherAppActionRoute
 
     data class UninstallApp(
@@ -54,7 +55,9 @@ internal fun LauncherShellAction.launcherAppActionRoute(): LauncherAppActionRout
         is LauncherShellAction.LaunchAppShortcut -> LauncherAppActionRoute.LaunchAppShortcut(this)
         is LauncherShellAction.SearchWeb -> LauncherAppActionRoute.SearchWeb(this)
         is LauncherShellAction.OpenAppInfo -> LauncherAppActionRoute.OpenAppInfo(this)
-        is LauncherShellAction.OpenSummonLink -> LauncherAppActionRoute.OpenSummonLink(this)
+        is LauncherShellAction.OpenSummonLink,
+        is LauncherShellAction.LaunchAppPair,
+        -> LauncherAppActionRoute.SummonShortcut(this)
         is LauncherShellAction.UninstallApp -> LauncherAppActionRoute.UninstallApp(this)
         is LauncherShellAction.AddAppToHome -> LauncherAppActionRoute.AddAppToHome(this)
         is LauncherShellAction.RequestAddWidget -> LauncherAppActionRoute.RequestAddWidget(this)

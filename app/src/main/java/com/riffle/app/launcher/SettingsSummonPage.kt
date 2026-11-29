@@ -1,5 +1,7 @@
 package com.riffle.app.launcher
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,6 +30,7 @@ import com.riffle.app.launcher.summon.SummonAddChoices
 import com.riffle.app.launcher.summon.SummonDirectionsDialog
 import com.riffle.app.launcher.summon.SummonDirectionsDraft
 import com.riffle.app.launcher.summon.SummonLinkDialog
+import com.riffle.app.launcher.summon.SummonPairPicker
 import com.riffle.app.launcher.summon.summonAddChoices
 import com.riffle.app.launcher.summon.summonHeaderChoices
 import com.riffle.app.launcher.summon.summonShortcutLabel
@@ -168,6 +171,7 @@ internal fun SettingsSummonPageContent(
         summon = summon,
         layout = state.homeLayout,
         installed = state.installedApps,
+        appShortcuts = state.appShortcutsByApp,
         label = label,
         set = set,
     )
@@ -227,7 +231,7 @@ internal fun SettingsSummonPageContent(
     if (adding) {
         SummonAddDialog(
             title = SettingKey.SUMMON_ADD.label(),
-            choices = summonAddChoices(summon, state.homeLayout, state.installedApps),
+            choices = summonAddChoices(summon, state.homeLayout, state.installedApps, state.appShortcutsByApp),
             label = label,
             onAdd = { set(summon.added(it)) },
         ) { adding = false }
@@ -275,7 +279,7 @@ internal fun rememberSummonSlotLabel(
             SummonSlot.Favourites -> favourites
             is SummonSlot.Collection -> collections.firstOrNull { it.id == slot.id }?.name ?: slot.id.value
             SummonSlot.MostUsed -> mostUsed
-            is SummonSlot.Shortcut -> summonShortcutLabel(context, slot.shortcut)
+            is SummonSlot.Shortcut -> summonShortcutLabel(context, slot.shortcut, apps::get)
         }
     }
 }
@@ -297,8 +301,9 @@ private fun headerLabel(
 }
 
 /** The shortcuts the add picker makes with a form rather than picks from its list. */
-private enum class SummonShortcutKind { DIRECTIONS, LINK }
+private enum class SummonShortcutKind { DIRECTIONS, LINK, PAIR }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SummonAddDialog(
     title: String,
@@ -308,30 +313,15 @@ internal fun SummonAddDialog(
     onDismiss: () -> Unit,
 ) {
     var making by rememberSaveable { mutableStateOf<SummonShortcutKind?>(null) }
-    when (making) {
-        SummonShortcutKind.DIRECTIONS -> {
-            val name = stringResource(R.string.summon_directions_default_name)
-            SummonDirectionsDialog(
-                initial = SummonDirectionsDraft.new(name),
-                onSave = { onAdd(SummonSlot.Shortcut(it)) },
-                onDismiss = onDismiss,
-            )
-            return
-        }
-        SummonShortcutKind.LINK -> {
-            SummonLinkDialog(
-                initial = SummonShortcut.Link("", ""),
-                onSave = { onAdd(SummonSlot.Shortcut(it)) },
-                onDismiss = onDismiss,
-            )
-            return
-        }
-        null -> Unit
+    making?.let { kind ->
+        SummonShortcutMaker(kind, choices, onAdd, onDismiss)
+        return
     }
     val groups =
         listOf(
             R.string.settings_summon_add_section_places to choices.places,
             R.string.summon_add_section_shortcuts to choices.shortcuts,
+            R.string.summon_add_section_app_shortcuts to choices.appShortcuts,
             R.string.settings_summon_add_section_glances to choices.glances,
             R.string.settings_summon_add_section_apps to choices.apps.map { SummonSlot.App(it.identity) },
         ).filter { it.second.isNotEmpty() }
@@ -342,12 +332,17 @@ internal fun SummonAddDialog(
             val headings = groups.map { stringResource(it.first) }
             LazyColumn(Modifier.heightIn(max = PICKER_MAX_HEIGHT)) {
                 item {
-                    Row {
+                    FlowRow {
                         TextButton(onClick = { making = SummonShortcutKind.DIRECTIONS }) {
                             Text(stringResource(R.string.summon_add_directions))
                         }
                         TextButton(onClick = { making = SummonShortcutKind.LINK }) {
                             Text(stringResource(R.string.summon_add_link))
+                        }
+                        if (choices.pairable.size > 1) {
+                            TextButton(onClick = { making = SummonShortcutKind.PAIR }) {
+                                Text(stringResource(R.string.summon_add_pair))
+                            }
                         }
                     }
                 }
@@ -389,4 +384,34 @@ private fun SummonHeaderDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_done)) } },
     )
+}
+
+/** The form or picker that makes a shortcut of [kind], adding it when done. */
+@Composable
+private fun SummonShortcutMaker(
+    kind: SummonShortcutKind,
+    choices: SummonAddChoices,
+    onAdd: (SummonSlot) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    when (kind) {
+        SummonShortcutKind.DIRECTIONS -> {
+            val name = stringResource(R.string.summon_directions_default_name)
+            SummonDirectionsDialog(
+                initial = SummonDirectionsDraft.new(name),
+                onSave = { onAdd(SummonSlot.Shortcut(it)) },
+                onDismiss = onDismiss,
+            )
+        }
+        SummonShortcutKind.LINK -> {
+            SummonLinkDialog(
+                initial = SummonShortcut.Link("", ""),
+                onSave = { onAdd(SummonSlot.Shortcut(it)) },
+                onDismiss = onDismiss,
+            )
+        }
+        SummonShortcutKind.PAIR -> {
+            SummonPairPicker(choices.pairable, onPick = { onAdd(SummonSlot.Shortcut(it)) }, onDismiss = onDismiss)
+        }
+    }
 }

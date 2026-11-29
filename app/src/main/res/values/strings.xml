@@ -1594,6 +1594,12 @@
     <string name="summon_link_title">Link</string>
     <string name="summon_link_uri">Link or app URI</string>
     <string name="summon_link_hint">Opened by whatever app handles it, for example https://… or geo:…</string>
+    <string name="summon_pair_label">%1$s + %2$s</string>
+    <string name="summon_app_action_label">%1$s: %2$s</string>
+    <string name="summon_add_section_app_shortcuts">App shortcuts</string>
+    <string name="summon_add_pair">App pair…</string>
+    <string name="summon_pair_choose_first">Choose the app on the left</string>
+    <string name="summon_pair_choose_second">Choose the app on the right, beside %1$s</string>
     <string name="summon_editor_ring">Ring</string>
     <string name="summon_editor_add">Add here</string>
     <string name="summon_editor_remove">Remove %1$s</string>

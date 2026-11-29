@@ -34,6 +34,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.riffle.app.R
 import com.riffle.app.launcher.designsystem.RiffleSpacing
 import com.riffle.app.launcher.summon.summonCollectionAddChoices
+import com.riffle.core.domain.launcher.apps.AppShortcutsByApp
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.designsystem.GlassWeight
 import com.riffle.core.domain.launcher.home.HomeLayout
@@ -66,6 +67,7 @@ internal fun SummonCollectionsSection(
     summon: SummonSettings,
     layout: HomeLayout,
     installed: List<InstalledApp>,
+    appShortcuts: AppShortcutsByApp,
     label: (SummonSlot) -> String,
     set: (SummonSettings) -> Unit,
 ) {
@@ -102,6 +104,7 @@ internal fun SummonCollectionsSection(
             collection = open,
             summon = summon,
             installed = installed,
+            appShortcuts = appShortcuts,
             label = label,
             set = set,
             onDismiss = { editing = null },
@@ -135,6 +138,7 @@ internal fun SummonCollectionEditor(
     collection: SummonCollection,
     summon: SummonSettings,
     installed: List<InstalledApp>,
+    appShortcuts: AppShortcutsByApp,
     label: (SummonSlot) -> String,
     set: (SummonSettings) -> Unit,
     onDismiss: () -> Unit,
@@ -199,7 +203,7 @@ internal fun SummonCollectionEditor(
     if (adding) {
         SummonAddDialog(
             title = stringResource(R.string.settings_summon_collection_add_to, collection.name),
-            choices = summonCollectionAddChoices(summon, id, installed),
+            choices = summonCollectionAddChoices(summon, id, installed, appShortcuts),
             label = label,
             onAdd = { set(summon.withCollectionItem(id, it)) },
         ) { adding = false }

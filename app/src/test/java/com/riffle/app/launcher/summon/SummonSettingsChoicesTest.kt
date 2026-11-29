@@ -3,6 +3,8 @@ package com.riffle.app.launcher.summon
 import com.riffle.core.domain.launcher.apps.AppActivityName
 import com.riffle.core.domain.launcher.apps.AppIdentity
 import com.riffle.core.domain.launcher.apps.AppPackageName
+import com.riffle.core.domain.launcher.apps.AppShortcut
+import com.riffle.core.domain.launcher.apps.AppShortcutId
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.glance.GlanceWidgetKind
 import com.riffle.core.domain.launcher.home.DockModel
@@ -114,6 +116,32 @@ class SummonSettingsChoicesTest {
         val others = SummonRifflePlace.entries.drop(1).map { SummonSlot.Shortcut(SummonShortcut.Place(it)) }
         assertEquals(others, summonAddChoices(settings, layout, installed).shortcuts)
         assertEquals(others, summonCollectionAddChoices(settings, id, installed).shortcuts)
+    }
+
+    @Test
+    fun appShortcutsAreOfferedByAppInTheAppsOrderAndPairsCanBeMadeFromEveryApp() {
+        val zed = installed.first { it.label == "Zed" }.identity
+        val alpha = installed.first { it.label == "alpha" }.identity
+        val shortcuts =
+            mapOf(
+                zed to listOf(AppShortcut(AppShortcutId("z1"), zed, "Zap")),
+                alpha to
+                    listOf(
+                        AppShortcut(AppShortcutId("a2"), alpha, "Second", rank = 2),
+                        AppShortcut(AppShortcutId("a1"), alpha, "First", rank = 1),
+                        AppShortcut(AppShortcutId("off"), alpha, "Off", enabled = false),
+                    ),
+            )
+        val held = SummonSlot.Shortcut(SummonShortcut.AppAction(alpha, "a2", "Second"))
+        val choices = summonAddChoices(SummonSettings(slots = listOf(held)), layout, installed, shortcuts)
+        assertEquals(
+            listOf(
+                SummonSlot.Shortcut(SummonShortcut.AppAction(alpha, "a1", "First")),
+                SummonSlot.Shortcut(SummonShortcut.AppAction(zed, "z1", "Zap")),
+            ),
+            choices.appShortcuts,
+        )
+        assertEquals(listOf("alpha", "Maps", "Zed"), choices.pairable.map { it.label })
     }
 
     @Test

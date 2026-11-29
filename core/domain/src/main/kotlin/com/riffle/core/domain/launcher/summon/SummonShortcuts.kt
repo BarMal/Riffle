@@ -1,5 +1,6 @@
 package com.riffle.core.domain.launcher.summon
 
+import com.riffle.core.domain.launcher.apps.AppIdentity
 import java.net.URLEncoder
 
 const val GOOGLE_MAPS_PACKAGE = "com.google.android.apps.maps"
@@ -41,6 +42,22 @@ sealed interface SummonShortcut {
     data class Link(
         val name: String,
         val uri: String,
+    ) : SummonShortcut
+
+    /** Two apps opened side by side, [first] on the start (left) pane. */
+    data class Pair(
+        val first: AppIdentity,
+        val second: AppIdentity,
+    ) : SummonShortcut
+
+    /**
+     * One of [app]'s own shortcuts, by the id the app gives it. [label] is its name when it was added; the ring shows
+     * what the app calls it now, and leaves it off once the app no longer offers it.
+     */
+    data class AppAction(
+        val app: AppIdentity,
+        val shortcutId: String,
+        val label: String,
     ) : SummonShortcut
 }
 

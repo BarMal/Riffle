@@ -20,8 +20,8 @@ internal class LauncherAppActionHandler(
                 true
             }
 
-            is LauncherAppActionRoute.OpenSummonLink -> {
-                callbacks.launch.openSummonLink(route.action)
+            is LauncherAppActionRoute.SummonShortcut -> {
+                callbacks.launch.launchSummonShortcut(route.action)
                 true
             }
 
@@ -85,4 +85,13 @@ internal data class LauncherAppLaunchCallbacks(
     val openAppInfo: (LauncherShellAction.OpenAppInfo) -> Unit,
     val uninstallApp: (LauncherShellAction.UninstallApp) -> Unit,
     val openSummonLink: (LauncherShellAction.OpenSummonLink) -> Unit,
-)
+    val launchAppPair: (LauncherShellAction.LaunchAppPair) -> Unit,
+) {
+    fun launchSummonShortcut(action: LauncherShellAction) {
+        when (action) {
+            is LauncherShellAction.OpenSummonLink -> openSummonLink(action)
+            is LauncherShellAction.LaunchAppPair -> launchAppPair(action)
+            else -> Unit
+        }
+    }
+}

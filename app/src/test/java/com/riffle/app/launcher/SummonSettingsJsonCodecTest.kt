@@ -27,6 +27,7 @@ import org.junit.Test
 
 class SummonSettingsJsonCodecTest {
     private val mail = AppIdentity(AppPackageName("com.example.mail"), AppActivityName("com.example.mail.Main"))
+    private val maps = AppIdentity(AppPackageName("com.example.maps"), AppActivityName("com.example.maps.Main"))
 
     private val custom =
         SummonSettings(
@@ -78,6 +79,8 @@ class SummonSettingsJsonCodecTest {
                     ),
                     SummonShortcut.Directions("Work", "2 Low Rd", null, DirectionsApp.GOOGLE_MAPS, TravelMode.CYCLE),
                     SummonShortcut.Link("Timer", "clock://timer"),
+                    SummonShortcut.Pair(mail, maps),
+                    SummonShortcut.AppAction(mail, "compose", "New message"),
                 )
         val settings = SummonSettings(slots = shortcuts.map(SummonSlot::Shortcut))
         val saved = JSONObject(encodeLauncherSettings(LauncherSettings(summon = settings)))

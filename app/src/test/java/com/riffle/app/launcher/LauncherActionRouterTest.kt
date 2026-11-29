@@ -154,6 +154,7 @@ class LauncherActionRouterTest {
                             openAppInfo = {},
                             uninstallApp = {},
                             openSummonLink = {},
+                            launchAppPair = {},
                         ),
                     addAppToHome = {},
                     requestAddWidget = {},
