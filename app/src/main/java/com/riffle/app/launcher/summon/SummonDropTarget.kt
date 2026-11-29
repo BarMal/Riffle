@@ -5,8 +5,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.findRootCoordinates
 import com.riffle.app.launcher.ExternalHomeDragSource
 import com.riffle.app.launcher.HomeExternalDrag
-import com.riffle.core.domain.launcher.summon.RingPoint
-import com.riffle.core.domain.launcher.summon.SummonEvent
 
 /**
  * Summon's side of the Library's drag: an app held in the Library and carried out opens the ring around the finger;
@@ -28,7 +26,7 @@ internal class SummonDropTarget(
     override fun move(pointerInRoot: Offset) {
         val point = local(pointerInRoot)
         if (controller.dropping != null) {
-            controller.dispatch(SummonEvent.Move(RingPoint(point.x, point.y), SystemClock.uptimeMillis()))
+            controller.move(point, SystemClock.uptimeMillis(), carrying = true)
         }
     }
 

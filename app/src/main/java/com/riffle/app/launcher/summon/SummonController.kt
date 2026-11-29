@@ -49,6 +49,38 @@ internal class SummonController(
     private val dockIcons = mutableStateMapOf<Int, Rect>()
     private var readoutBounds: Rect? = null
 
+    /** How far this gesture's press was moved for the ring to open (half-folded, above the fold); moves follow it. */
+    private var shift: Offset = Offset.Zero
+
+    /** A press at [position]: the ring will open there, or in the lower half for a press above a fold. */
+    fun press(
+        position: Offset,
+        atMillis: Long,
+    ) {
+        shift = config().pressShift(position.toRingPoint()).let { Offset(it.x, it.y) }
+        dispatch(SummonEvent.Down((position + shift).toRingPoint(), atMillis))
+    }
+
+    /**
+     * The finger at [position], moved as its press was; the readout is found where the finger really is. An app
+     * [carrying] from the Library only aims the ring: it is never over the Dock or the readout.
+     */
+    fun move(
+        position: Offset,
+        atMillis: Long,
+        carrying: Boolean = false,
+    ) {
+        val point = position + shift
+        dispatch(
+            SummonEvent.Move(
+                point = point.toRingPoint(),
+                atMillis = atMillis,
+                dockIndex = if (carrying) null else dockIcons.entries.firstOrNull { it.value.contains(point) }?.key,
+                overReadout = !carrying && readoutBounds?.contains(position) == true,
+            ),
+        )
+    }
+
     fun dispatch(event: SummonEvent) {
         val step = SummonGesture.reduce(phase, event, config(), model()::roles)
         phase = step.phase
@@ -71,10 +103,6 @@ internal class SummonController(
         readoutBounds = origin.localBoundingBoxOf(coordinates)
     }
 
-    fun isOverReadout(position: Offset): Boolean = readoutBounds?.contains(position) == true
-
-    fun dockIndexAt(position: Offset): Int? = dockIcons.entries.firstOrNull { it.value.contains(position) }?.key
-
     /** The ring opens around [point], as a hold there would, for [app] carried from the Library. */
     fun startDrop(
         app: AppIdentity,
@@ -82,7 +110,7 @@ internal class SummonController(
         now: Long,
     ) {
         dropping = app
-        dispatch(SummonEvent.Down(point.toRingPoint(), now - config().timings.armMillis))
+        press(point, now - config().timings.armMillis)
         dispatch(SummonEvent.Tick(now))
     }
 
@@ -118,7 +146,7 @@ internal fun Modifier.summonInput(controller: SummonController): Modifier =
     pointerInput(controller) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            controller.dispatch(SummonEvent.Down(down.position.toRingPoint(), down.uptimeMillis))
+            controller.press(down.position, down.uptimeMillis)
             var finished = false
             try {
                 while (!finished) {
@@ -127,15 +155,7 @@ internal fun Modifier.summonInput(controller: SummonController): Modifier =
                         controller.dispatch(SummonEvent.Up(change?.uptimeMillis ?: SystemClock.uptimeMillis()))
                         finished = true
                     } else {
-                        val dockIndex = controller.dockIndexAt(change.position)
-                        controller.dispatch(
-                            SummonEvent.Move(
-                                point = change.position.toRingPoint(),
-                                atMillis = change.uptimeMillis,
-                                dockIndex = dockIndex,
-                                overReadout = controller.isOverReadout(change.position),
-                            ),
-                        )
+                        controller.move(change.position, change.uptimeMillis)
                         if (controller.phase is SummonPhase.Open) change.consume()
                     }
                 }

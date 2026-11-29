@@ -27,7 +27,23 @@ data class SummonGestureConfig(
     val touchSlop: Float,
     val hysteresisDegrees: Float = DEFAULT_HYSTERESIS_DEGREES,
     val keep: SummonKeepGesture = SummonKeepGesture.PUSH_THROUGH,
-)
+    /** The bottom edge of the fold on a half-folded screen; null when the screen is flat. */
+    val foldBottom: Float? = null,
+) {
+    /**
+     * How far a press at [press] moves before the ring opens around it. Half-folded, a press above the fold moves
+     * straight down to the middle of the lower half, where the ring has room, and the finger then aims by how it moves
+     * from where it pressed; anywhere else a press stays where it is.
+     */
+    fun pressShift(press: RingPoint): RingPoint {
+        val fold = foldBottom
+        return if (fold == null || press.y >= fold) {
+            RingPoint(0f, 0f)
+        } else {
+            RingPoint(0f, (bounds.top + bounds.bottom) / 2f - press.y)
+        }
+    }
+}
 
 sealed interface SummonEvent {
     data class Down(val point: RingPoint, val atMillis: Long) : SummonEvent

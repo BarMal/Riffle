@@ -371,6 +371,7 @@ private fun rememberSummonGestureConfig(
                 pushThrough = PUSH_THROUGH.toPx(),
                 touchSlop = touchSlop,
                 keep = keep,
+                foldBottom = screen.foldBottomPx,
             )
         }
     }
