@@ -86,22 +86,13 @@ internal class SummonController(
         dispatch(SummonEvent.Tick(now))
     }
 
-    fun moveDrop(
-        point: Offset,
-        now: Long,
-    ) {
-        if (dropping != null) dispatch(SummonEvent.Move(point.toRingPoint(), now))
-    }
-
-    /** Lets go of the carried app: it goes where the ring was aimed (see [summonDropAction]), or nowhere. */
-    fun endDrop() {
+    /**
+     * Ends carrying the app: with [add], it goes where the ring was aimed (see [summonDropAction]); without, nowhere.
+     */
+    fun finishDrop(add: Boolean) {
         val app = dropping
         val open = phase as? SummonPhase.Open
-        if (app != null && open != null) summonDropAction(open, model(), app)?.let(onAction())
-        cancelDrop()
-    }
-
-    fun cancelDrop() {
+        if (add && app != null && open != null) summonDropAction(open, model(), app)?.let(onAction())
         dropping = null
         phase = SummonPhase.Idle
     }

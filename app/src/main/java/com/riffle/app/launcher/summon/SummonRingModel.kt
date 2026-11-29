@@ -44,7 +44,7 @@ internal sealed interface SummonEntry {
         override val label: String,
         val items: List<SummonEntry>,
         val icon: IconPackDrawableRef? = null,
-        /** The collection it shows, when it is one; null for a Home folder or Most used, which cannot be edited here. */
+        /** The collection it shows, if it is one; null for a Home folder or Most used (not editable here). */
         val collection: SummonCollectionId? = null,
     ) : SummonEntry {
         override val key: String get() = "folder:$id"

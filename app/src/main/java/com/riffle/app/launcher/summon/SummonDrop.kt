@@ -30,7 +30,9 @@ private fun levelDestination(
     path: List<Int>,
     model: SummonRingModel,
 ): SummonDestination? {
-    if (path.isEmpty()) return SummonDestination.Ring
-    val opened = model.entry(path.dropLast(1), path.last()) as? SummonEntry.Folder ?: return null
-    return opened.collection?.let(SummonDestination::InCollection)
+    val opened = path.lastOrNull()?.let { model.entry(path.dropLast(1), it) as? SummonEntry.Folder }
+    return when {
+        path.isEmpty() -> SummonDestination.Ring
+        else -> opened?.collection?.let(SummonDestination::InCollection)
+    }
 }

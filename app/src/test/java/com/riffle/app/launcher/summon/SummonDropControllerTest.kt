@@ -14,7 +14,9 @@ import com.riffle.core.domain.launcher.home.LauncherPage
 import com.riffle.core.domain.launcher.home.LauncherPageId
 import com.riffle.core.domain.launcher.home.LauncherViewMode
 import com.riffle.core.domain.launcher.summon.RingBounds
+import com.riffle.core.domain.launcher.summon.RingPoint
 import com.riffle.core.domain.launcher.summon.SummonDestination
+import com.riffle.core.domain.launcher.summon.SummonEvent
 import com.riffle.core.domain.launcher.summon.SummonGestureConfig
 import com.riffle.core.domain.launcher.summon.SummonPhase
 import com.riffle.core.domain.launcher.summon.SummonSettings
@@ -66,8 +68,8 @@ class SummonDropControllerTest {
         val chat = app("chat")
         controller.startDrop(chat, Offset(540f, 1100f), now = 1_000)
         assertTrue(controller.phase is SummonPhase.Open)
-        controller.moveDrop(Offset(540f, 900f), now = 1_050)
-        controller.endDrop()
+        controller.dispatch(SummonEvent.Move(RingPoint(540f, 900f), atMillis = 1_050))
+        controller.finishDrop(add = true)
         assertEquals(
             listOf<LauncherShellAction>(LauncherShellAction.AddAppToSummon(chat, SummonDestination.Ring, 0)),
             actions,
