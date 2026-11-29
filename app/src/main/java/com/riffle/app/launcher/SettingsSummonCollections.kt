@@ -22,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import com.riffle.app.launcher.designsystem.RiffleSpacing
 import com.riffle.app.launcher.summon.summonCollectionAddChoices
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.designsystem.GlassWeight
+import com.riffle.core.domain.launcher.home.HomeLayout
 import com.riffle.core.domain.launcher.icons.IconPackDrawableRef
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
@@ -43,9 +45,11 @@ import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.collection
 import com.riffle.core.domain.launcher.summon.movedCollectionItem
 import com.riffle.core.domain.launcher.summon.renamedCollection
+import com.riffle.core.domain.launcher.summon.summonSuggestedGroups
 import com.riffle.core.domain.launcher.summon.withCollectionIcon
 import com.riffle.core.domain.launcher.summon.withCollectionItem
 import com.riffle.core.domain.launcher.summon.withNewCollection
+import com.riffle.core.domain.launcher.summon.withSuggestedGroup
 import com.riffle.core.domain.launcher.summon.withoutCollection
 import com.riffle.core.domain.launcher.summon.withoutCollectionItem
 import java.util.UUID
@@ -60,6 +64,7 @@ private val ICON_DIALOG_MAX_HEIGHT = 640.dp
 @Composable
 internal fun SummonCollectionsSection(
     summon: SummonSettings,
+    layout: HomeLayout,
     installed: List<InstalledApp>,
     label: (SummonSlot) -> String,
     set: (SummonSettings) -> Unit,
@@ -89,6 +94,7 @@ internal fun SummonCollectionsSection(
                 onClick = { editing = collection.id.value },
             )
         }
+        SuggestedGroups(summon, layout, installed, set)
     }
     val open = editing?.let { summon.collection(SummonCollectionId(it)) }
     if (open != null) {
@@ -99,6 +105,27 @@ internal fun SummonCollectionsSection(
             label = label,
             set = set,
             onDismiss = { editing = null },
+        )
+    }
+}
+
+/** Collections made from Play Store categories, offered until added; tapping one puts it on the ring. */
+@Composable
+private fun SuggestedGroups(
+    summon: SummonSettings,
+    layout: HomeLayout,
+    installed: List<InstalledApp>,
+    set: (SummonSettings) -> Unit,
+) {
+    val suggestions = remember(summon, layout, installed) { summonSuggestedGroups(summon, layout, installed) }
+    if (suggestions.isEmpty()) return
+    val labels = remember(installed) { installed.associate { it.identity to it.label } }
+    SettingsSecondaryText(text = stringResource(R.string.settings_summon_suggested))
+    suggestions.forEach { suggestion ->
+        SettingsClickableRow(
+            title = suggestion.category,
+            subtitle = suggestion.apps.mapNotNull(labels::get).joinToString(),
+            onClick = { set(summon.withSuggestedGroup(suggestion)) },
         )
     }
 }
