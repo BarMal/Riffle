@@ -16,6 +16,7 @@ import com.riffle.core.domain.launcher.summon.CITYMAPPER_PACKAGE
 import com.riffle.core.domain.launcher.summon.DirectionsApp
 import com.riffle.core.domain.launcher.summon.GOOGLE_MAPS_PACKAGE
 import com.riffle.core.domain.launcher.summon.GeoPoint
+import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonShortcut
@@ -49,6 +50,7 @@ class SummonShortcutEntriesTest {
     private fun level(
         vararg shortcuts: SummonShortcut,
         actions: Set<SummonLauncherAction> = SummonLauncherAction.entries.toSet(),
+        dockToggle: LauncherShellAction? = null,
     ) = SummonRingModel
         .from(
             settings = SummonSettings(slots = shortcuts.map(SummonSlot::Shortcut)),
@@ -56,13 +58,20 @@ class SummonShortcutEntriesTest {
             installed = listOf(InstalledApp(maps, "Maps")),
             glanceLabel = { "" },
             favouritesLabel = "Favourites",
-            extras = SummonRingExtras(shortcuts = SummonShortcutSource(actions = actions, label = { "label" })),
+            extras =
+                SummonRingExtras(
+                    shortcuts =
+                        SummonShortcutSource(actions = actions, dockToggle = dockToggle, label = { "label" }),
+                ),
         ).level(emptyList())
 
     @Test
     fun aLauncherActionDoesWhatItSays() {
         val entries =
-            level(*SummonLauncherAction.entries.map(SummonShortcut::Launcher).toTypedArray()).map {
+            level(
+                *SummonLauncherAction.entries.map(SummonShortcut::Launcher).toTypedArray(),
+                dockToggle = LauncherShellAction.OpenHome,
+            ).map {
                 (it as SummonEntry.Action).action
             }
         assertEquals(
@@ -74,9 +83,21 @@ class SummonShortcutEntriesTest {
                 LauncherShellAction.OpenSettingsPage(SettingsPage.SUMMON),
                 LauncherShellAction.SetSummonMode(false),
                 LauncherShellAction.ChangeWallpaper,
+                LauncherShellAction.OpenHome,
             ),
             entries,
         )
+    }
+
+    @Test
+    fun theDockToggleFlipsADockedDockAndIsLeftOffWhileTheDockFloats() {
+        val toggle = SummonShortcut.Launcher(SummonLauncherAction.TOGGLE_DOCK)
+        val hide =
+            LauncherShellAction.SetSummonSettings(
+                SummonSettings(dockMode = SummonDockMode.DOCKED, dockShown = false),
+            )
+        assertEquals(hide, (level(toggle, dockToggle = hide).single() as SummonEntry.Action).action)
+        assertEquals(emptyList<SummonEntry>(), level(toggle, dockToggle = null))
     }
 
     @Test

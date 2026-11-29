@@ -167,10 +167,9 @@ internal class SummonRingModel private constructor(
                     SummonSlot.MostUsed -> extras.mostUsed?.let { mostUsedEntry(it, ::appEntry) }
                     is SummonSlot.Shortcut -> summonShortcutEntry(slot.shortcut, extras.shortcuts, installed)
                     SummonSlot.Favourites ->
-                        SummonEntry.Favourites(
-                            favouritesLabel,
-                            appsOf(layout.dock.items.filterIsInstance<AppShortcutItem>()),
-                        )
+                        favouritesEntry(settings, favouritesLabel) {
+                            appsOf(layout.dock.items.filterIsInstance<AppShortcutItem>())
+                        }
                 }
             val root = settings.ringSlots.mapNotNull { entryOf(it, emptySet()) }
             return SummonRingModel(root, folderCapacity = (settings.slotCount - 1).coerceAtLeast(1))
@@ -186,6 +185,13 @@ internal data class SummonRingExtras(
 )
 
 private const val MOST_USED_ID = "most-used"
+
+/** The Dock's pinned apps as a level; none while a docked Dock is showing, which already holds them. */
+private fun favouritesEntry(
+    settings: SummonSettings,
+    label: String,
+    apps: () -> List<SummonEntry.App>,
+): SummonEntry.Favourites? = if (settings.showsDock) null else SummonEntry.Favourites(label, apps())
 
 /** An installed app on the ring, with its notifications and quick actions; null when it is not installed. */
 private fun appEntryOf(

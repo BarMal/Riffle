@@ -49,6 +49,7 @@ import com.riffle.core.domain.launcher.apps.AppPackageName
 import com.riffle.core.domain.launcher.cards.AdaptiveStageWindowLayout
 import com.riffle.core.domain.launcher.settings.EffectiveFeatures
 import com.riffle.core.domain.launcher.summon.RingBounds
+import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.SummonEvent
 import com.riffle.core.domain.launcher.summon.SummonGestureConfig
 import com.riffle.core.domain.launcher.summon.SummonKeepGesture
@@ -286,9 +287,14 @@ private fun rememberSummonRingModel(
                     actions = SummonAppActionSource(state.appShortcutsByApp, appInfoLabel),
                     mostUsed = mostUsed,
                     shortcuts =
-                        SummonShortcutSource(features.summonLauncherActions(), state.appShortcutsByApp) {
-                            summonShortcutLabel(context, it, appLabels::get)
-                        },
+                        SummonShortcutSource(
+                            actions = features.summonLauncherActions(),
+                            appShortcuts = state.appShortcutsByApp,
+                            dockToggle =
+                                LauncherShellAction.SetSummonSettings(settings.withDockToggled()).takeIf {
+                                    settings.dockMode == SummonDockMode.DOCKED
+                                },
+                        ) { summonShortcutLabel(context, it, appLabels::get) },
                 ),
         )
     }

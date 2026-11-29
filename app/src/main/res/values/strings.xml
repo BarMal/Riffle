@@ -1536,6 +1536,15 @@
     <string name="setting_summon_header_keywords">summon clock date widget header top</string>
     <string name="setting_summon_hints">Show hints</string>
     <string name="setting_summon_hints_keywords">summon hints help tips text instructions</string>
+    <string name="setting_summon_dock">Dock</string>
+    <string name="setting_summon_dock_keywords">summon dock favourites pinned floating docked thumb</string>
+    <string name="setting_summon_dock_floating">Floating by your thumb</string>
+    <string name="setting_summon_dock_docked">Docked at its edge</string>
+    <string name="setting_summon_dock_floating_subtitle">The ring\'s Favourites item opens the Dock\'s apps beside the ring</string>
+    <string name="setting_summon_dock_docked_subtitle">The Dock stands on the edge set in Dock settings; the ring can show and hide it</string>
+    <string name="setting_summon_dock_shown">Show the Dock</string>
+    <string name="setting_summon_dock_shown_subtitle">Add Show or hide the Dock to the ring to switch it there</string>
+    <string name="setting_summon_dock_shown_keywords">summon dock show hide visible</string>
     <string name="settings_summon_hints_subtitle">Short lines on the ring and the readout saying what letting go will do</string>
     <string name="settings_summon_header_none">Nothing</string>
     <string name="settings_summon_header_clock">Clock</string>
@@ -1576,6 +1585,7 @@
     <string name="summon_shortcut_save">Save</string>
     <string name="summon_add_section_shortcuts">Launcher actions</string>
     <string name="summon_action_change_wallpaper">Change wallpaper</string>
+    <string name="summon_action_toggle_dock">Show or hide the Dock</string>
     <string name="summon_add_directions">Directions…</string>
     <string name="summon_add_link">Link…</string>
     <string name="summon_directions_title">Directions</string>

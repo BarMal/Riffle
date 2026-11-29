@@ -19,6 +19,7 @@ import com.riffle.core.domain.launcher.notifications.LauncherNotification
 import com.riffle.core.domain.launcher.notifications.LauncherNotificationKey
 import com.riffle.core.domain.launcher.notifications.NotificationAgeBucket
 import com.riffle.core.domain.launcher.notifications.NotificationCategory
+import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.SummonSlotRole
@@ -64,6 +65,18 @@ class SummonRingModelTest {
 
     private fun model(settings: SummonSettings) =
         SummonRingModel.from(settings, layout, apps, glanceLabel = { it.storedId }, favouritesLabel = "Favourites")
+
+    @Test
+    fun favouritesStepAsideWhileTheDockIsDockedAndShowing() {
+        val ring = listOf(SummonSlot.App(app("maps")), SummonSlot.Favourites)
+        val docked = SummonSettings(slots = ring, dockMode = SummonDockMode.DOCKED)
+
+        fun labels(settings: SummonSettings) = model(settings).level(emptyList()).map { it.label }
+
+        assertEquals(listOf("Maps"), labels(docked))
+        assertEquals(listOf("Maps", "Favourites"), labels(docked.withDockToggled()))
+        assertEquals(listOf("Maps", "Favourites"), labels(SummonSettings(slots = ring)))
+    }
 
     @Test
     fun slotsResolveToWhatIsInstalledAndOnHomeSkippingWhatIsGone() {

@@ -7,6 +7,7 @@ import com.riffle.core.domain.launcher.home.FolderItem
 import com.riffle.core.domain.launcher.home.HomeLayout
 import com.riffle.core.domain.launcher.home.WidgetItem
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
+import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonSettings
@@ -56,8 +57,15 @@ private fun SummonSlot.isSameAppAction(other: SummonSlot.Shortcut): Boolean {
 private fun pairableApps(installed: List<InstalledApp>): List<InstalledApp> =
     installed.filter { it.enabled }.sortedBy { it.label.lowercase() }
 
-private fun launcherActionsNotIn(held: Set<SummonSlot>): List<SummonSlot> =
-    SummonLauncherAction.entries.map { SummonSlot.Shortcut(SummonShortcut.Launcher(it)) }.filterNot { it in held }
+/** The launcher actions not already held; the Dock toggle only while the Dock is docked. */
+private fun launcherActionsNotIn(
+    held: Set<SummonSlot>,
+    settings: SummonSettings,
+): List<SummonSlot> =
+    SummonLauncherAction.entries
+        .filter { it != SummonLauncherAction.TOGGLE_DOCK || settings.dockMode == SummonDockMode.DOCKED }
+        .map { SummonSlot.Shortcut(SummonShortcut.Launcher(it)) }
+        .filterNot { it in held }
 
 internal fun summonAddChoices(
     settings: SummonSettings,
@@ -81,7 +89,7 @@ internal fun summonAddChoices(
             installed
                 .filter { it.enabled && SummonSlot.App(it.identity) !in taken }
                 .sortedBy { it.label.lowercase() },
-        shortcuts = launcherActionsNotIn(taken),
+        shortcuts = launcherActionsNotIn(taken, settings),
         appShortcuts = appShortcutsNotIn(taken, pairableApps(installed), appShortcuts),
         pairable = pairableApps(installed),
     )
@@ -109,7 +117,7 @@ internal fun summonCollectionAddChoices(
             installed
                 .filter { it.enabled && SummonSlot.App(it.identity) !in held }
                 .sortedBy { it.label.lowercase() },
-        shortcuts = launcherActionsNotIn(held),
+        shortcuts = launcherActionsNotIn(held, settings),
         appShortcuts = appShortcutsNotIn(held, pairableApps(installed), appShortcuts),
         pairable = pairableApps(installed),
     )

@@ -91,6 +91,15 @@ enum class SummonKeepGesture {
     REST_TO_LOCK,
 }
 
+/** Where the Dock's apps are while Summon is on. */
+enum class SummonDockMode {
+    /** By the thumb: the ring's Favourites item opens them in a row beside the ring. */
+    FLOATING,
+
+    /** The Dock itself, on the edge the Dock settings give it, which the ring can show and hide. */
+    DOCKED,
+}
+
 /**
  * The experimental Summon Home (switched on by `FeatureSettings.summon`). [slots] is the user's order, clockwise from
  * the top; the ring shows the first [slotCount] of them. Slots past the count are kept so lowering and raising the
@@ -108,8 +117,16 @@ data class SummonSettings(
     val keepGesture: SummonKeepGesture = SummonKeepGesture.PUSH_THROUGH,
     /** Summon's own folders, which can hold apps, glances and other collections. */
     val collections: List<SummonCollection> = emptyList(),
+    val dockMode: SummonDockMode = SummonDockMode.FLOATING,
+    /** Whether a [SummonDockMode.DOCKED] Dock is showing; kept while floating so docking again restores it. */
+    val dockShown: Boolean = true,
 ) {
     val ringSlots: List<SummonSlot> get() = slots.take(slotCount)
+
+    /** Whether the Dock itself stands at its edge under Summon. */
+    val showsDock: Boolean get() = dockMode == SummonDockMode.DOCKED && dockShown
+
+    fun withDockToggled(): SummonSettings = copy(dockShown = !dockShown)
 
     /** These settings with a first ring built from [apps] when the user has none yet; otherwise unchanged. */
     fun seeded(apps: List<AppIdentity>): SummonSettings =

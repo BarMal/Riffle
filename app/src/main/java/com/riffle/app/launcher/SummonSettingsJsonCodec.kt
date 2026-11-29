@@ -6,6 +6,7 @@ import com.riffle.core.domain.launcher.icons.IconPackDrawableRef
 import com.riffle.core.domain.launcher.summon.SUMMON_ICON_SIZE_DP_RANGE
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
+import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonKeepGesture
 import com.riffle.core.domain.launcher.summon.SummonSettings
@@ -36,6 +37,8 @@ internal fun encodeSummonSettings(settings: SummonSettings): JSONObject =
         .put("showHints", settings.showHints)
         .put("iconSizeDp", settings.iconSizeDp)
         .put("keepGesture", settings.keepGesture.name)
+        .put("dockMode", settings.dockMode.name)
+        .put("dockShown", settings.dockShown)
         .put(
             "timings",
             JSONObject()
@@ -67,6 +70,8 @@ internal fun JSONObject.toSummonSettings(defaults: SummonSettings): SummonSettin
         iconSizeDp = optInt("iconSizeDp", defaults.iconSizeDp).coerceIn(SUMMON_ICON_SIZE_DP_RANGE),
         keepGesture =
             SummonKeepGesture.entries.firstOrNull { it.name == optString("keepGesture") } ?: defaults.keepGesture,
+        dockMode = SummonDockMode.entries.firstOrNull { it.name == optString("dockMode") } ?: defaults.dockMode,
+        dockShown = optBoolean("dockShown", defaults.dockShown),
         timings =
             SummonTimings(
                 armMillis = timings?.optInt("armMillis", defaults.timings.armMillis) ?: defaults.timings.armMillis,
