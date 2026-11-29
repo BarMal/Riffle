@@ -97,3 +97,20 @@ fun SummonSettings.withSlotInsertedIn(
         }
     }
 }
+
+/** What [destination] shows: the ring's slots up to its count, or a collection's items. */
+fun SummonSettings.itemsIn(destination: SummonDestination): List<SummonSlot> =
+    when (destination) {
+        SummonDestination.Ring -> ringSlots
+        is SummonDestination.InCollection -> collection(destination.id)?.items.orEmpty()
+    }
+
+/** The item at [index] of what [destination] shows, taken out (a collection stays, only its place goes). */
+fun SummonSettings.withoutItemIn(
+    destination: SummonDestination,
+    index: Int,
+): SummonSettings =
+    when (destination) {
+        SummonDestination.Ring -> removed(index)
+        is SummonDestination.InCollection -> withoutCollectionItem(destination.id, index)
+    }

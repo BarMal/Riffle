@@ -56,6 +56,7 @@ internal fun SummonMenu(
     appIconLoader: AppIconLoader,
     onAction: (LauncherShellAction) -> Unit,
     onDismiss: () -> Unit,
+    onEditRing: () -> Unit = {},
 ) {
     val run: (LauncherShellAction) -> Unit = { action ->
         onDismiss()
@@ -117,6 +118,10 @@ internal fun SummonMenu(
                         ) { run(LauncherShellAction.OpenAppDrawer) }
                     }
                     if (features.stream) MenuButton(R.string.summon_menu_stream) { run(LauncherShellAction.OpenStream) }
+                    MenuButton(R.string.summon_menu_edit_ring) {
+                        onDismiss()
+                        onEditRing()
+                    }
                     MenuButton(R.string.summon_menu_summon_settings) {
                         run(LauncherShellAction.OpenSettingsPage(SettingsPage.SUMMON))
                     }
