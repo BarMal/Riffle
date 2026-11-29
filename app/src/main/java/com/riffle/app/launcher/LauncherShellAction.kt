@@ -225,6 +225,8 @@ sealed interface LauncherShellAction {
     data class AddAppToSummon(
         val identity: AppIdentity,
         val destination: SummonDestination,
+        /** Where in the destination it goes (dropped on an item); null: at the end. */
+        val index: Int? = null,
     ) : LauncherShellAction
 
     data class LaunchAppShortcut(val shortcut: AppShortcut) : LauncherShellAction

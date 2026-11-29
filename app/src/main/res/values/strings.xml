@@ -1570,6 +1570,7 @@
         <item quantity="other">%1$d items</item>
     </plurals>
     <string name="summon_most_used">Most used</string>
+    <string name="summon_hint_drop">Let go on an item to take its place, or here to add it at the end · rest on a collection to open it</string>
     <string name="menu_add_to_summon">Add to the ring</string>
     <string name="menu_summon_ring">Ring</string>
     <string name="menu_summon_added">%1$s (added)</string>

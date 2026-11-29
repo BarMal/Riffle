@@ -26,6 +26,9 @@ internal fun AppListContext.notificationCountFor(identity: AppIdentity): Int {
     return notificationGroupsByApp.notificationCountFor(identity)
 }
 
-/** The Library's drag to Home for [app]: offered only while Home does not show the app (as "Add to Home" is). */
+/**
+ * The Library's drag to Home for [app]: offered only while Home does not show the app (as "Add to Home" is), except
+ * under Summon, where the drag carries the app to the ring instead.
+ */
 internal fun AppListContext.homeDragFor(app: com.riffle.core.domain.launcher.apps.InstalledApp): LibraryHomeDrag? =
-    homeDrag.takeUnless { homeLayout.containsHomeApp(app.identity) }
+    homeDrag.takeUnless { summon == null && homeLayout.containsHomeApp(app.identity) }

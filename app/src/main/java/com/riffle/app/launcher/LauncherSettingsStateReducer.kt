@@ -20,6 +20,7 @@ import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.summonSeedApps
 import com.riffle.core.domain.launcher.summon.withHomeFoldersCopied
 import com.riffle.core.domain.launcher.summon.withSlotIn
+import com.riffle.core.domain.launcher.summon.withSlotInsertedIn
 
 internal class LauncherSettingsStateReducer(
     private val homeLayoutRepository: HomeLayoutRepository,
@@ -329,10 +330,15 @@ internal class LauncherSettingsStateReducer(
                         settings =
                             state.launcherSettings.copy(
                                 summon =
-                                    state.launcherSettings.summon.withSlotIn(
-                                        action.destination,
-                                        SummonSlot.App(action.identity),
-                                    ),
+                                    state.launcherSettings.summon.let { summon ->
+                                        val slot = SummonSlot.App(action.identity)
+                                        val index = action.index
+                                        if (index == null) {
+                                            summon.withSlotIn(action.destination, slot)
+                                        } else {
+                                            summon.withSlotInsertedIn(action.destination, slot, index)
+                                        }
+                                    },
                             ),
                         launcherSettingsRepository = launcherSettingsRepository,
                     )

@@ -15,6 +15,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import com.riffle.app.launcher.LauncherHaptics
 import com.riffle.app.launcher.LauncherShellAction
+import com.riffle.core.domain.launcher.apps.AppIdentity
 import com.riffle.core.domain.launcher.summon.RingPoint
 import com.riffle.core.domain.launcher.summon.SummonEffect
 import com.riffle.core.domain.launcher.summon.SummonEvent
@@ -37,6 +38,10 @@ internal class SummonController(
     var phase: SummonPhase by mutableStateOf(SummonPhase.Idle)
         private set
     var menuOpen: Boolean by mutableStateOf(false)
+
+    /** The app being dragged onto the ring from the Library; null when no drag is under way. */
+    var dropping: AppIdentity? by mutableStateOf(null)
+        private set
 
     /** A card kept by pushing through its slot and letting go; null when none is open. */
     var keptCard: SummonEntry? by mutableStateOf(null)
@@ -70,8 +75,32 @@ internal class SummonController(
 
     fun dockIndexAt(position: Offset): Int? = dockIcons.entries.firstOrNull { it.value.contains(position) }?.key
 
+    /** The ring opens around [point], as a hold there would, for [app] carried from the Library. */
+    fun startDrop(
+        app: AppIdentity,
+        point: Offset,
+        now: Long,
+    ) {
+        dropping = app
+        dispatch(SummonEvent.Down(point.toRingPoint(), now - config().timings.armMillis))
+        dispatch(SummonEvent.Tick(now))
+    }
+
+    /**
+     * Ends carrying the app: with [add], it goes where the ring was aimed (see [summonDropAction]); without, nowhere.
+     */
+    fun finishDrop(add: Boolean) {
+        val app = dropping
+        val open = phase as? SummonPhase.Open
+        if (add && app != null && open != null) summonDropAction(open, model(), app)?.let(onAction())
+        dropping = null
+        phase = SummonPhase.Idle
+    }
+
     private fun handle(effect: SummonEffect) {
         summonHapticFor(effect)?.let(haptics()::perform)
+        // While carrying an app the ring only shows where it would go: nothing launches, keeps or opens the menu.
+        if (dropping != null) return
         when (effect) {
             SummonEffect.MenuRequested, is SummonEffect.Tapped -> menuOpen = true
             SummonEffect.FavouritesHidden -> dockIcons.clear()
