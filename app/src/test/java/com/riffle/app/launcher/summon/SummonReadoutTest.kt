@@ -142,8 +142,8 @@ class SummonReadoutTest {
 
     @Test
     fun theReadoutSitsAtTheTopUnlessTheRingIsHighOnTheScreen() {
-        assertEquals(SummonReadoutPlacement.TOP, summonReadoutPlacement(ringCentreY = 1500f, height = 2000f))
-        assertEquals(SummonReadoutPlacement.BOTTOM, summonReadoutPlacement(ringCentreY = 600f, height = 2000f))
+        assertEquals(SummonReadoutPlacement.TOP, summonReadoutPlacement(RingPoint(500f, 1500f), height = 2000f))
+        assertEquals(SummonReadoutPlacement.BOTTOM, summonReadoutPlacement(RingPoint(500f, 600f), height = 2000f))
     }
 
     @Test

@@ -42,6 +42,7 @@ import com.riffle.app.launcher.designsystem.RiffleSpacing
 import com.riffle.app.launcher.glance.labelRes
 import com.riffle.core.domain.launcher.LauncherShellState
 import com.riffle.core.domain.launcher.apps.AppPackageName
+import com.riffle.core.domain.launcher.cards.AdaptiveStageWindowLayout
 import com.riffle.core.domain.launcher.settings.EffectiveFeatures
 import com.riffle.core.domain.launcher.summon.RingBounds
 import com.riffle.core.domain.launcher.summon.SummonEvent
@@ -65,6 +66,7 @@ private val PUSH_THROUGH = 48.dp
  * are untouched underneath and come back when Summon is turned off.
  */
 @Composable
+@Suppress("LongParameterList") // The shell's dependencies, as every Home surface takes them.
 internal fun SummonHome(
     state: LauncherShellState,
     features: EffectiveFeatures,
@@ -73,6 +75,8 @@ internal fun SummonHome(
     widgetRenderers: LauncherWidgetRenderers,
     onAction: (LauncherShellAction) -> Unit,
     modifier: Modifier = Modifier,
+    /** The window's size, posture and hinges, which decide how a large or folding screen splits Summon. */
+    windowLayout: AdaptiveStageWindowLayout? = null,
 ) {
     val settings = state.launcherSettings.summon
     // Most used is read again each time the ring opens, so it follows what was just used.
@@ -84,8 +88,10 @@ internal fun SummonHome(
     }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val insets = WindowInsets.safeDrawing.asPaddingValues()
-        val config = rememberSummonGestureConfig(maxWidth, maxHeight, insets, settings.timings, settings.keepGesture)
-        val heightPx = with(LocalDensity.current) { maxHeight.toPx() }
+        val density = LocalDensity.current
+        val screen = SummonScreen(with(density) { maxHeight.toPx() }, summonFold(windowLayout), density.density)
+        val config =
+            rememberSummonGestureConfig(maxWidth, maxHeight, insets, settings.timings, settings.keepGesture, screen)
         val latest = rememberUpdatedState(SummonInputs(haptics, onAction, model, config))
         val controller =
             remember {
@@ -130,7 +136,7 @@ internal fun SummonHome(
                 )
             }
             if (open != null) {
-                SummonOpenRing(open, model, appIconLoader, state, controller, insets, heightPx)
+                SummonOpenRing(open, model, appIconLoader, state, controller, insets, screen)
             }
         }
         controller.keptCard?.let { card ->
@@ -162,7 +168,7 @@ private fun SummonOpenRing(
     state: LauncherShellState,
     controller: SummonController,
     insets: PaddingValues,
-    heightPx: Float,
+    screen: SummonScreen,
 ) {
     SummonRing(
         phase = open,
@@ -175,12 +181,16 @@ private fun SummonOpenRing(
             ),
         onDockIconPlaced = controller::placeDockIcon,
         hint = ringHint(open).takeIf { state.launcherSettings.summon.showHints },
-        heightPx = heightPx,
+        heightPx = screen.heightPx,
     )
     summonReadout(open, model, state.launcherSettings.summon.keepGesture)?.let { readout ->
         SummonReadoutCard(
             readout = readout,
-            placement = summonReadoutPlacement(open.layout.centre.y, heightPx),
+            area =
+                SummonReadoutArea(
+                    summonReadoutPlacement(open.layout.centre, screen.heightPx, screen.fold, screen.density),
+                    screen.foldTopFraction,
+                ),
             live = open.live || open.overReadout,
             showHint = state.launcherSettings.summon.showHints,
             appIconLoader = appIconLoader,
@@ -286,11 +296,12 @@ private fun rememberSummonGestureConfig(
     insets: PaddingValues,
     timings: SummonTimings,
     keep: SummonKeepGesture,
+    screen: SummonScreen,
 ): SummonGestureConfig {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val touchSlop = LocalViewConfiguration.current.touchSlop
-    return remember(width, height, insets, timings, keep, density, layoutDirection, touchSlop) {
+    return remember(width, height, insets, timings, keep, screen, density, layoutDirection, touchSlop) {
         with(density) {
             val half = SUMMON_SLOT_SIZE.toPx() / 2f
             SummonGestureConfig(
@@ -298,7 +309,8 @@ private fun rememberSummonGestureConfig(
                 bounds =
                     RingBounds(
                         left = insets.calculateLeftPadding(layoutDirection).toPx() + half,
-                        top = insets.calculateTopPadding().toPx() + half,
+                        // Folded halfway, the fold is an edge: the ring stays on the lower half.
+                        top = maxOf(insets.calculateTopPadding().toPx(), screen.foldBottomPx ?: 0f) + half,
                         right = width.toPx() - insets.calculateRightPadding(layoutDirection).toPx() - half,
                         bottom = height.toPx() - insets.calculateBottomPadding().toPx() - half,
                     ),

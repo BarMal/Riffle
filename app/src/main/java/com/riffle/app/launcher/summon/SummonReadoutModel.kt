@@ -1,6 +1,7 @@
 package com.riffle.app.launcher.summon
 
 import com.riffle.core.domain.launcher.notifications.LauncherNotification
+import com.riffle.core.domain.launcher.summon.RingPoint
 import com.riffle.core.domain.launcher.summon.SummonKeepGesture
 import com.riffle.core.domain.launcher.summon.SummonPhase
 import com.riffle.core.domain.launcher.summon.SummonSlotRole
@@ -23,7 +24,14 @@ internal enum class SummonReadoutHint {
     SHOW_FAVOURITES,
 }
 
-internal enum class SummonReadoutPlacement { TOP, BOTTOM }
+/** Where the readout sits, and (above the fold) where the fold is, as a fraction of the height. */
+internal data class SummonReadoutArea(
+    val placement: SummonReadoutPlacement,
+    val foldTopFraction: Float? = null,
+)
+
+/** Where the readout sits: the top or bottom of one screen, the half away from the ring, or above the fold. */
+internal enum class SummonReadoutPlacement { TOP, BOTTOM, LEFT_HALF, RIGHT_HALF, ABOVE_FOLD }
 
 /** The card that says what the thumb is on: the entry, its newest notifications, and what letting go does. */
 internal data class SummonReadout(
@@ -67,12 +75,32 @@ private fun readoutHint(
         else -> SummonReadoutHint.REST_TO_KEEP
     }
 
-/** At the top, out of the thumb's way; at the bottom when the ring is held high enough to cover the top. */
+/**
+ * Out of the thumb's way: on one screen at the top, or the bottom when the ring is held high enough to cover the top;
+ * split side by side, the half the ring is not in; folded halfway, above the fold. [density] turns the fold's dp into
+ * the ring's pixels.
+ */
 internal fun summonReadoutPlacement(
-    ringCentreY: Float,
+    ringCentre: RingPoint,
     height: Float,
+    fold: SummonFold = SummonFold.None,
+    density: Float = 1f,
 ): SummonReadoutPlacement =
-    if (ringCentreY < height * HIGH_RING_FRACTION) SummonReadoutPlacement.BOTTOM else SummonReadoutPlacement.TOP
+    when (fold) {
+        is SummonFold.SideBySide ->
+            if (ringCentre.x < fold.splitDp * density) {
+                SummonReadoutPlacement.RIGHT_HALF
+            } else {
+                SummonReadoutPlacement.LEFT_HALF
+            }
+        is SummonFold.Tabletop -> SummonReadoutPlacement.ABOVE_FOLD
+        SummonFold.None ->
+            if (ringCentre.y < height * HIGH_RING_FRACTION) {
+                SummonReadoutPlacement.BOTTOM
+            } else {
+                SummonReadoutPlacement.TOP
+            }
+    }
 
 /** How strongly something in the readout glows, 0..1, by its distance from the lit stretch of rim beside the icon. */
 internal fun summonReadoutGlow(distanceDp: Float): Float =

@@ -10,12 +10,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
+import com.riffle.app.launcher.summon.SummonFold
 import com.riffle.app.launcher.summon.SummonHeaderArea
 import com.riffle.app.launcher.summon.SummonMenu
+import com.riffle.app.launcher.summon.SummonReadoutArea
 import com.riffle.app.launcher.summon.SummonReadoutCard
 import com.riffle.app.launcher.summon.SummonRing
 import com.riffle.app.launcher.summon.SummonRingLook
 import com.riffle.app.launcher.summon.SummonRingModel
+import com.riffle.app.launcher.summon.SummonScreen
 import com.riffle.app.launcher.summon.summonReadout
 import com.riffle.app.launcher.summon.summonReadoutPlacement
 import com.riffle.app.launcher.widgets.EmptyHomeWidgetViewFactory
@@ -131,6 +134,40 @@ class SummonScreenshotTest {
         composeRule.captureScreen()
     }
 
+    @Test
+    @Config(qualifiers = ScreenshotDevices.UNFOLDED_FOLDABLE)
+    fun unfoldedTheReadoutTakesTheHalfAwayFromTheRing() {
+        composeRule.setContent {
+            ScreenshotBackdrop {
+                OpenRing(
+                    aim = 0,
+                    favouritesOpen = false,
+                    dockAim = null,
+                    centreXFraction = 0.72f,
+                    fold = SummonFold.SideBySide(splitDp = 420),
+                )
+            }
+        }
+        composeRule.captureScreen()
+    }
+
+    @Test
+    @Config(qualifiers = ScreenshotDevices.TABLETOP_FOLDABLE)
+    fun foldedHalfwayTheReadoutStandsAboveTheFoldAndTheRingBelow() {
+        composeRule.setContent {
+            ScreenshotBackdrop {
+                OpenRing(
+                    aim = 0,
+                    favouritesOpen = false,
+                    dockAim = null,
+                    centreFraction = 0.75f,
+                    fold = SummonFold.Tabletop(foldTopDp = 410, foldBottomDp = 430),
+                )
+            }
+        }
+        composeRule.captureScreen()
+    }
+
     @Composable
     private fun OpenRing(
         aim: Int?,
@@ -138,6 +175,8 @@ class SummonScreenshotTest {
         dockAim: Int?,
         live: Boolean = false,
         centreFraction: Float = 0.62f,
+        centreXFraction: Float = 0.5f,
+        fold: SummonFold = SummonFold.None,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val density = LocalDensity.current
@@ -145,12 +184,13 @@ class SummonScreenshotTest {
             val height = with(density) { maxHeight.toPx() }
             val radius = with(density) { 108.dp.toPx() }
             val half = with(density) { 28.dp.toPx() }
-            val centre = RingPoint(width / 2f, height * centreFraction)
+            val centre = RingPoint(width * centreXFraction, height * centreFraction)
+            val screen = SummonScreen(height, fold, density.density)
             val ring =
                 SummonRingGeometry.layout(
                     centre = centre,
                     count = model.level(emptyList()).size,
-                    bounds = RingBounds(half, half, width - half, height - half),
+                    bounds = RingBounds(half, (screen.foldBottomPx ?: 0f) + half, width - half, height - half),
                     radius = radius,
                     clearance = with(density) { 34.dp.toPx() },
                 )
@@ -178,7 +218,11 @@ class SummonScreenshotTest {
                 summonReadout(phase, model)?.let { readout ->
                     SummonReadoutCard(
                         readout = readout,
-                        placement = summonReadoutPlacement(centre.y, height),
+                        area =
+                            SummonReadoutArea(
+                                summonReadoutPlacement(centre, height, fold, density.density),
+                                screen.foldTopFraction,
+                            ),
                         live = live,
                         showHint = true,
                         appIconLoader = SolidColorAppIconLoader(),
