@@ -8,6 +8,11 @@ import com.riffle.core.domain.launcher.apps.AppShortcutId
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.home.AppShortcutItem
 import com.riffle.core.domain.launcher.home.LauncherItemId
+import com.riffle.core.domain.launcher.summon.SummonCollection
+import com.riffle.core.domain.launcher.summon.SummonCollectionId
+import com.riffle.core.domain.launcher.summon.SummonDestination
+import com.riffle.core.domain.launcher.summon.SummonSettings
+import com.riffle.core.domain.launcher.summon.SummonSlot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -209,6 +214,40 @@ class ShortcutContextMenuTest {
         )
         assertEquals(listOf("Shortcut 4", "Shortcut 5"), items[4].submenuItems.map { it.label })
         assertEquals("App info", items[5].label)
+    }
+
+    @Test
+    fun onceTheRingIsSetUpTheMenuCanAddTheAppToTheRingOrAnyCollection() {
+        val shortcut = shortcut()
+        val work = SummonCollectionId("work")
+        val summon =
+            SummonSettings(
+                slotCount = 3,
+                slots = listOf(SummonSlot.Collection(work)),
+                collections = listOf(SummonCollection(work, "Work", listOf(SummonSlot.App(shortcut.appIdentity)))),
+            )
+
+        val ring =
+            shortcutContextMenuItems(shortcut, ShortcutContextSurface.HOME, text = SettingsTestText, summon = summon)
+                .single { it.label == "Add to the ring" }
+
+        assertEquals(
+            listOf(
+                ShortcutContextMenuItem(
+                    "Ring",
+                    LauncherShellAction.AddAppToSummon(shortcut.appIdentity, SummonDestination.Ring),
+                ),
+                ShortcutContextMenuItem("Work (added)", null, enabled = false),
+            ),
+            ring.submenuItems,
+        )
+    }
+
+    @Test
+    fun withoutARingTheMenuDoesNotOfferIt() {
+        val items = shortcutContextMenuItems(shortcut(), ShortcutContextSurface.DOCK, text = SettingsTestText)
+
+        assertFalse(items.any { it.label == "Add to the ring" })
     }
 
     @Test

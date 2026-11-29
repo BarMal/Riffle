@@ -87,6 +87,7 @@ import com.riffle.core.domain.launcher.home.LauncherPageId
 import com.riffle.core.domain.launcher.home.LauncherPageType
 import com.riffle.core.domain.launcher.home.isHorizontalEdge
 import com.riffle.core.domain.launcher.notifications.AppNotificationGroup
+import com.riffle.core.domain.launcher.summon.SummonSettings
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -1498,6 +1499,7 @@ private fun DockShortcut(
                     shortcutCount = state.shortcutCount,
                     modeItems = presentation.interactions.staticItemMenuExtras.forApp(shortcut.appIdentity),
                     text = rememberSettingsText(),
+                    summon = LocalSummonRing.current,
                 ),
             onDismissRequest = { isContextMenuExpanded.value = false },
             onAction = presentation.interactions.onAction,
@@ -1513,6 +1515,7 @@ internal fun dockShortcutContextMenuItems(
     shortcutCount: Int = 1,
     modeItems: List<ShortcutContextMenuItem> = emptyList(),
     text: SettingsText,
+    summon: SummonSettings? = null,
 ): List<ShortcutContextMenuItem> {
     val editItems =
         if (isEditing) {
@@ -1565,6 +1568,7 @@ internal fun dockShortcutContextMenuItems(
             surface = ShortcutContextSurface.DOCK,
             appShortcuts = appShortcuts,
             text = text,
+            summon = summon,
         )
 }
 

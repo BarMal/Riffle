@@ -11,10 +11,29 @@ import com.riffle.core.domain.launcher.home.HostedWidgetId
 import com.riffle.core.domain.launcher.home.LauncherItemId
 import com.riffle.core.domain.launcher.home.LauncherPageId
 import com.riffle.core.domain.launcher.home.WidgetItem
+import com.riffle.core.domain.launcher.summon.SummonDestination
+import com.riffle.core.domain.launcher.summon.SummonSettings
+import com.riffle.core.domain.launcher.summon.SummonSlot
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class HomeDockContextMenuTest {
+    @Test
+    fun aDockAppCanBeAddedToTheRingOnceTheRingIsSetUp() {
+        val app = AppIdentity(AppPackageName("com.example.maps"), AppActivityName(".Main"))
+        val shortcut = AppShortcutItem(LauncherItemId("maps"), app, "Maps")
+        val summon = SummonSettings(slotCount = 3, slots = listOf(SummonSlot.Favourites))
+
+        val ring =
+            dockShortcutContextMenuItems(shortcut, text = SettingsTestText, summon = summon)
+                .single { it.label == "Add to the ring" }
+
+        assertEquals(
+            listOf(ShortcutContextMenuItem("Ring", LauncherShellAction.AddAppToSummon(app, SummonDestination.Ring))),
+            ring.submenuItems,
+        )
+    }
+
     @Test
     fun directDockDragIsLimitedToShortcutsAndFolders() {
         assertEquals(true, DockSlotItemState.Shortcut(shortcut()).isDirectDockDragEligible())
