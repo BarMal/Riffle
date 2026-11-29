@@ -165,7 +165,10 @@ internal fun SlotGlyph(
         // App info's own glyph, an app's icon for its shortcuts, and a lock for a request (Most used's usage access).
         is SummonEntry.Action -> {
             val app = entry.app
-            if (app != null && entry.action !is LauncherShellAction.OpenAppInfo) {
+            val second = entry.secondApp
+            if (app != null && second != null) {
+                PairGlyph(app, second, entry.label, appIconLoader, SLOT_ICON_SIZE)
+            } else if (app != null && entry.action !is LauncherShellAction.OpenAppInfo) {
                 LauncherAppIcon(app, entry.label, appIconLoader, Modifier.size(SLOT_ICON_SIZE))
             } else {
                 Icon(entry.action.summonGlyph(), contentDescription = null)

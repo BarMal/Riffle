@@ -11,6 +11,8 @@ import com.riffle.core.domain.launcher.apps.AppSearchContentFilter
 import com.riffle.core.domain.launcher.apps.AppShortcut
 import com.riffle.core.domain.launcher.apps.AppShortcutId
 import com.riffle.core.domain.launcher.apps.InstalledApp
+import com.riffle.core.domain.launcher.dock.PairApp
+import com.riffle.core.domain.launcher.dock.PairLaunch
 import com.riffle.core.domain.launcher.glance.GlanceWidgetKind
 import com.riffle.core.domain.launcher.home.DockAlignment
 import com.riffle.core.domain.launcher.home.DockBackgroundSizing
@@ -262,6 +264,10 @@ class LauncherActionDomainTest {
                 app("LaunchApp", LauncherShellAction.LaunchApp(appIdentity)),
                 app("LaunchAppShortcut", LauncherShellAction.LaunchAppShortcut(appShortcut)),
                 app("SearchWeb", LauncherShellAction.SearchWeb("weather")),
+                app(
+                    "LaunchAppPair",
+                    LauncherShellAction.LaunchAppPair(PairLaunch(PairApp(appIdentity, "A"), PairApp(appIdentity, "B"))),
+                ),
                 app(
                     "OpenSummonLink",
                     LauncherShellAction.OpenSummonLink(SummonLaunch("https://example.com", null, null)),

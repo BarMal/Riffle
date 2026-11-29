@@ -13,8 +13,11 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.riffle.app.R
 import com.riffle.app.launcher.LauncherShellAction
-import com.riffle.core.domain.launcher.apps.AppPackageName
+import com.riffle.core.domain.launcher.apps.AppIdentity
+import com.riffle.core.domain.launcher.apps.AppShortcutsByApp
 import com.riffle.core.domain.launcher.apps.InstalledApp
+import com.riffle.core.domain.launcher.dock.PairApp
+import com.riffle.core.domain.launcher.dock.PairLaunch
 import com.riffle.core.domain.launcher.settings.EffectiveFeatures
 import com.riffle.core.domain.launcher.summon.CITYMAPPER_PACKAGE
 import com.riffle.core.domain.launcher.summon.DirectionsApp
@@ -23,30 +26,80 @@ import com.riffle.core.domain.launcher.summon.SummonRifflePlace
 import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.launch
 
-/** What shortcuts on the ring need: the Riffle places that are switched on, and each shortcut's name. */
+/**
+ * What shortcuts on the ring need: the Riffle places that are switched on, the shortcuts each app offers now, and
+ * each shortcut's name.
+ */
 internal data class SummonShortcutSource(
     val places: Set<SummonRifflePlace> = SummonRifflePlace.entries.toSet(),
+    val appShortcuts: AppShortcutsByApp = emptyMap(),
     val label: (SummonShortcut) -> String = { it.toString() },
 )
 
-/** A shortcut as something letting go runs; null when it has nowhere to go or its place is switched off. */
+/** A shortcut as something letting go runs; null when it has nowhere to go, or what it opens is gone or off. */
 internal fun summonShortcutEntry(
     shortcut: SummonShortcut,
     source: SummonShortcutSource,
     installed: List<InstalledApp>,
 ): SummonEntry.Action? {
-    val action: LauncherShellAction =
-        when (shortcut) {
-            is SummonShortcut.Place -> shortcut.place.takeIf { it in source.places }?.action
-            is SummonShortcut.Directions -> shortcut.launch()?.let(LauncherShellAction::OpenSummonLink)
-            is SummonShortcut.Link -> shortcut.launch()?.let(LauncherShellAction::OpenSummonLink)
-        } ?: return null
-    val app =
-        (shortcut as? SummonShortcut.Directions)?.app?.packageName?.let { pkg ->
-            installed.firstOrNull { it.enabled && it.identity.packageName == AppPackageName(pkg) }?.identity
+    val apps = installed.filter { it.enabled }.associateBy { it.identity }
+    return when (shortcut) {
+        is SummonShortcut.Place ->
+            shortcut.place.takeIf { it in source.places }?.let {
+                SummonEntry.Action(
+                    null,
+                    source.label(shortcut),
+                    it.action,
+                )
+            }
+        is SummonShortcut.Directions -> {
+            val app = installed.firstOrNull { it.enabled && it.identity.packageName.value == shortcut.app.packageName }
+            shortcut.launch()?.let {
+                SummonEntry.Action(app?.identity, source.label(shortcut), LauncherShellAction.OpenSummonLink(it))
+            }
         }
-    return SummonEntry.Action(app, source.label(shortcut), action)
+        is SummonShortcut.Link ->
+            shortcut.launch()?.let {
+                SummonEntry.Action(
+                    null,
+                    source.label(shortcut),
+                    LauncherShellAction.OpenSummonLink(it),
+                )
+            }
+        is SummonShortcut.Pair -> pairEntry(shortcut, apps, source)
+        is SummonShortcut.AppAction -> appActionEntry(shortcut, apps, source)
+    }
 }
+
+private fun pairEntry(
+    pair: SummonShortcut.Pair,
+    apps: Map<AppIdentity, InstalledApp>,
+    source: SummonShortcutSource,
+): SummonEntry.Action? {
+    val first = apps[pair.first]
+    val second = apps[pair.second]
+    return if (first == null || second == null) {
+        null
+    } else {
+        val launch = PairLaunch(PairApp(first.identity, first.label), PairApp(second.identity, second.label))
+        SummonEntry.Action(
+            first.identity,
+            source.label(pair),
+            LauncherShellAction.LaunchAppPair(launch),
+            second.identity,
+        )
+    }
+}
+
+private fun appActionEntry(
+    action: SummonShortcut.AppAction,
+    apps: Map<AppIdentity, InstalledApp>,
+    source: SummonShortcutSource,
+): SummonEntry.Action? =
+    source.appShortcuts[action.app]
+        ?.firstOrNull { it.id.value == action.shortcutId && it.enabled }
+        ?.takeIf { action.app in apps }
+        ?.let { live -> SummonEntry.Action(action.app, live.shortLabel, LauncherShellAction.LaunchAppShortcut(live)) }
 
 private val SummonRifflePlace.action: LauncherShellAction
     get() =
@@ -75,15 +128,31 @@ internal fun EffectiveFeatures.summonPlaces(): Set<SummonRifflePlace> =
             }
         }.toSet()
 
-/** A shortcut's name: a place's own, or the name the user gave directions or a link. */
+/**
+ * A shortcut's name: a place's own, the name the user gave directions or a link, a pair's two apps, or an app
+ * shortcut's app and name. [appLabel] names an installed app.
+ */
 internal fun summonShortcutLabel(
     context: Context,
     shortcut: SummonShortcut,
+    appLabel: (AppIdentity) -> String?,
 ): String =
     when (shortcut) {
         is SummonShortcut.Place -> context.getString(shortcut.place.labelRes)
         is SummonShortcut.Directions -> shortcut.name.ifBlank { shortcut.address }
         is SummonShortcut.Link -> shortcut.name.ifBlank { shortcut.uri }
+        is SummonShortcut.Pair ->
+            context.getString(
+                R.string.summon_pair_label,
+                appLabel(shortcut.first) ?: shortcut.first.packageName.value,
+                appLabel(shortcut.second) ?: shortcut.second.packageName.value,
+            )
+        is SummonShortcut.AppAction ->
+            context.getString(
+                R.string.summon_app_action_label,
+                appLabel(shortcut.app) ?: shortcut.app.packageName.value,
+                shortcut.label,
+            )
     }
 
 private val SummonRifflePlace.labelRes: Int
@@ -114,4 +183,13 @@ internal fun SummonShortcut.glyph(): ImageVector =
         is SummonShortcut.Place -> place.action.summonGlyph()
         is SummonShortcut.Directions -> Icons.Filled.Place
         is SummonShortcut.Link -> Icons.AutoMirrored.Filled.Send
+        is SummonShortcut.Pair, is SummonShortcut.AppAction -> Icons.AutoMirrored.Filled.List
+    }
+
+/** The app whose icon a shortcut shows in the editor: an app shortcut's app, or a pair's first. */
+internal fun SummonShortcut.iconApp(): AppIdentity? =
+    when (this) {
+        is SummonShortcut.AppAction -> app
+        is SummonShortcut.Pair -> first
+        is SummonShortcut.Place, is SummonShortcut.Directions, is SummonShortcut.Link -> null
     }

@@ -11,6 +11,8 @@ import org.json.JSONObject
 private const val SHORTCUT_PLACE = "place"
 private const val SHORTCUT_DIRECTIONS = "directions"
 private const val SHORTCUT_LINK = "link"
+private const val SHORTCUT_PAIR = "pair"
+private const val SHORTCUT_APP_ACTION = "app_action"
 
 // Enum values are stored by name: like the kinds, never rename one.
 internal fun encodeSummonShortcut(shortcut: SummonShortcut): JSONObject =
@@ -29,6 +31,17 @@ internal fun encodeSummonShortcut(shortcut: SummonShortcut): JSONObject =
                 .put("type", SHORTCUT_LINK)
                 .put("name", shortcut.name)
                 .put("uri", shortcut.uri)
+        is SummonShortcut.Pair ->
+            JSONObject()
+                .put("type", SHORTCUT_PAIR)
+                .put("first", encodeAppIdentity(shortcut.first))
+                .put("second", encodeAppIdentity(shortcut.second))
+        is SummonShortcut.AppAction ->
+            JSONObject()
+                .put("type", SHORTCUT_APP_ACTION)
+                .put("app", encodeAppIdentity(shortcut.app))
+                .put("id", shortcut.shortcutId)
+                .put("label", shortcut.label)
     }
 
 internal fun JSONObject.toSummonShortcut(): SummonShortcut? =
@@ -36,8 +49,22 @@ internal fun JSONObject.toSummonShortcut(): SummonShortcut? =
         SHORTCUT_PLACE -> enumNamed<SummonRifflePlace>(optString("place"))?.let(SummonShortcut::Place)
         SHORTCUT_DIRECTIONS -> toDirections()
         SHORTCUT_LINK -> optString("uri").takeIf(String::isNotBlank)?.let { SummonShortcut.Link(optString("name"), it) }
+        SHORTCUT_PAIR -> toPair()
+        SHORTCUT_APP_ACTION -> toAppAction()
         else -> null
     }
+
+private fun JSONObject.toPair(): SummonShortcut.Pair? {
+    val first = optJSONObject("first")?.toAppIdentityOrNull()
+    val second = optJSONObject("second")?.toAppIdentityOrNull()
+    return if (first == null || second == null) null else SummonShortcut.Pair(first, second)
+}
+
+private fun JSONObject.toAppAction(): SummonShortcut.AppAction? {
+    val app = optJSONObject("app")?.toAppIdentityOrNull()
+    val id = optString("id").takeIf(String::isNotBlank)
+    return if (app == null || id == null) null else SummonShortcut.AppAction(app, id, optString("label"))
+}
 
 private fun JSONObject.toDirections(): SummonShortcut.Directions? {
     val app = enumNamed<DirectionsApp>(optString("app"))

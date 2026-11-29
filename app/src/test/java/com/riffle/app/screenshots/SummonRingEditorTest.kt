@@ -96,6 +96,7 @@ class SummonRingEditorTest {
                     summon = settings,
                     layout = layout,
                     installed = listOf(InstalledApp(mail, "Mail"), InstalledApp(maps, "Maps")),
+                    appShortcuts = emptyMap(),
                     appIconLoader = SolidColorAppIconLoader(),
                     onAction = { actions += it },
                     onClose = {},

@@ -190,6 +190,7 @@ private fun SummonOverlays(
             summon = state.launcherSettings.summon,
             layout = state.homeLayout,
             installed = state.installedApps,
+            appShortcuts = state.appShortcutsByApp,
             appIconLoader = appIconLoader,
             onAction = onAction,
             onClose = { editing.value = false },
@@ -261,6 +262,7 @@ private fun rememberSummonRingModel(
     val favouritesLabel = stringResource(R.string.summon_favourites)
     val appInfoLabel = stringResource(R.string.menu_app_info)
     val settings = state.launcherSettings.summon
+    val appLabels = remember(state.installedApps) { state.installedApps.associate { it.identity to it.label } }
     return remember(
         settings,
         state.homeLayout,
@@ -283,7 +285,10 @@ private fun rememberSummonRingModel(
                 SummonRingExtras(
                     actions = SummonAppActionSource(state.appShortcutsByApp, appInfoLabel),
                     mostUsed = mostUsed,
-                    shortcuts = SummonShortcutSource(features.summonPlaces()) { summonShortcutLabel(context, it) },
+                    shortcuts =
+                        SummonShortcutSource(features.summonPlaces(), state.appShortcutsByApp) {
+                            summonShortcutLabel(context, it, appLabels::get)
+                        },
                 ),
         )
     }

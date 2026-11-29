@@ -6,6 +6,8 @@ import com.riffle.core.domain.launcher.apps.AppIdentity
 import com.riffle.core.domain.launcher.apps.AppPackageName
 import com.riffle.core.domain.launcher.apps.AppProfileType
 import com.riffle.core.domain.launcher.apps.AppSearchContentFilter
+import com.riffle.core.domain.launcher.dock.PairApp
+import com.riffle.core.domain.launcher.dock.PairLaunch
 import com.riffle.core.domain.launcher.summon.SummonLaunch
 import com.riffle.core.domain.launcher.widgets.WidgetProviderClassName
 import com.riffle.core.domain.launcher.widgets.WidgetProviderDimensions
@@ -61,6 +63,17 @@ class LauncherAppActionHandlerTest {
         val calls = mutableListOf<LauncherShellAction.OpenSummonLink>()
         val handler = handler(callbacks = callbacks(launch = launchCallbacks(openSummonLink = calls::add)))
         val action = LauncherShellAction.OpenSummonLink(SummonLaunch("geo:0,0", null, null))
+
+        assertTrue(handler.handle(action))
+
+        assertEquals(listOf(action), calls)
+    }
+
+    @Test
+    fun handlesAppPairs() {
+        val calls = mutableListOf<LauncherShellAction.LaunchAppPair>()
+        val handler = handler(callbacks = callbacks(launch = launchCallbacks(launchAppPair = calls::add)))
+        val action = LauncherShellAction.LaunchAppPair(PairLaunch(PairApp(appIdentity, "A"), PairApp(appIdentity, "B")))
 
         assertTrue(handler.handle(action))
 
@@ -173,6 +186,7 @@ class LauncherAppActionHandlerTest {
         openAppInfo: (LauncherShellAction.OpenAppInfo) -> Unit = {},
         uninstallApp: (LauncherShellAction.UninstallApp) -> Unit = {},
         openSummonLink: (LauncherShellAction.OpenSummonLink) -> Unit = {},
+        launchAppPair: (LauncherShellAction.LaunchAppPair) -> Unit = {},
     ): LauncherAppLaunchCallbacks =
         LauncherAppLaunchCallbacks(
             launchApp = launchApp,
@@ -181,6 +195,7 @@ class LauncherAppActionHandlerTest {
             openAppInfo = openAppInfo,
             uninstallApp = uninstallApp,
             openSummonLink = openSummonLink,
+            launchAppPair = launchAppPair,
         )
 
     private companion object {

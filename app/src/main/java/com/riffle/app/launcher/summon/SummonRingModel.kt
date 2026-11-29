@@ -64,6 +64,8 @@ internal sealed interface SummonEntry {
         val app: AppIdentity?,
         override val label: String,
         val action: LauncherShellAction,
+        /** A pair's second app, drawn beside [app]. */
+        val secondApp: AppIdentity? = null,
     ) : SummonEntry {
         override val key: String get() = "action:${app?.packageName?.value}:$label"
         override val role: SummonSlotRole get() = SummonSlotRole.APP

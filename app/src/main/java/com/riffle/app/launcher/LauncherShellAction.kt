@@ -10,6 +10,7 @@ import com.riffle.core.domain.launcher.apps.AppProfileType
 import com.riffle.core.domain.launcher.apps.AppSearchContentFilter
 import com.riffle.core.domain.launcher.apps.AppShortcut
 import com.riffle.core.domain.launcher.apps.InstalledApp
+import com.riffle.core.domain.launcher.dock.PairLaunch
 import com.riffle.core.domain.launcher.glance.GlanceWidgetKind
 import com.riffle.core.domain.launcher.home.DockAlignment
 import com.riffle.core.domain.launcher.home.DockBackgroundSizing
@@ -234,6 +235,9 @@ sealed interface LauncherShellAction {
 
     /** A Summon shortcut's link: directions, or a link the user saved. */
     data class OpenSummonLink(val launch: SummonLaunch) : LauncherShellAction
+
+    /** Two apps opened side by side, from a pair on Summon's ring. */
+    data class LaunchAppPair(val pair: PairLaunch) : LauncherShellAction
 
     data class SearchWeb(val query: String) : LauncherShellAction
 
