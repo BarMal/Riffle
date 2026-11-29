@@ -55,4 +55,19 @@ class SummonDestinationsTest {
         assertEquals(true, settings.holds(SummonDestination.InCollection(work), SummonSlot.App(app("mail"))))
         assertEquals(false, settings.holds(SummonDestination.InCollection(tools), SummonSlot.App(app("mail"))))
     }
+
+    @Test
+    fun anItemCanBeInsertedAtAPlaceEvenOnAFullRingWhichThenShowsOneFewer() {
+        val full = settings.withSlotIn(SummonDestination.Ring, SummonSlot.App(app("chat")))
+        val inserted = full.withSlotInsertedIn(SummonDestination.Ring, SummonSlot.App(app("notes")), index = 0)
+        assertEquals(
+            listOf(SummonSlot.App(app("notes")), SummonSlot.App(app("maps")), SummonSlot.Collection(work)),
+            inserted.ringSlots,
+        )
+        assertEquals(SummonSlot.App(app("chat")), inserted.slots.last())
+
+        val intoWork = settings.withSlotInsertedIn(SummonDestination.InCollection(work), SummonSlot.App(app("x")), 0)
+        assertEquals(SummonSlot.App(app("x")), intoWork.collection(work)?.items?.first())
+        assertEquals(settings, settings.withSlotInsertedIn(SummonDestination.Ring, SummonSlot.App(app("maps")), 1))
+    }
 }

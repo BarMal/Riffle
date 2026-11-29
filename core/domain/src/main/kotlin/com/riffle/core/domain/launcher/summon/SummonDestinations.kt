@@ -68,3 +68,32 @@ fun SummonSettings.withSlotIn(
             }
         is SummonDestination.InCollection -> withCollectionItem(destination.id, slot)
     }
+
+/**
+ * [slot] put at [index] of [destination] (clamped to its end), the items after it moving along; on a full ring the last
+ * one it showed moves past the count. Unchanged when [slot] is already there or could not go in that collection.
+ */
+fun SummonSettings.withSlotInsertedIn(
+    destination: SummonDestination,
+    slot: SummonSlot,
+    index: Int,
+): SummonSettings {
+    if (holds(destination, slot)) return this
+    return when (destination) {
+        SummonDestination.Ring ->
+            copy(slots = slots.toMutableList().apply { add(index.coerceIn(0, size), slot) })
+        is SummonDestination.InCollection -> {
+            val added = withCollectionItem(destination.id, slot)
+            val items = added.collection(destination.id)?.items.orEmpty()
+            if (added == this) {
+                this
+            } else {
+                added.movedCollectionItem(
+                    destination.id,
+                    items.lastIndex,
+                    index.coerceIn(0, items.lastIndex),
+                )
+            }
+        }
+    }
+}

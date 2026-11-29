@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.riffle.app.R
 import com.riffle.app.launcher.AppIconLoader
+import com.riffle.app.launcher.HomeExternalDrag
 import com.riffle.app.launcher.LauncherHaptics
 import com.riffle.app.launcher.LauncherShellAction
 import com.riffle.app.launcher.LauncherWidgetRenderers
@@ -77,6 +79,8 @@ internal fun SummonHome(
     modifier: Modifier = Modifier,
     /** The window's size, posture and hinges, which decide how a large or folding screen splits Summon. */
     windowLayout: AdaptiveStageWindowLayout? = null,
+    /** Where the Library's drag of an app finds Summon: set while Summon Home is shown, cleared when it goes. */
+    onDropTarget: (HomeExternalDrag?) -> Unit = {},
 ) {
     val settings = state.launcherSettings.summon
     // Most used is read again each time the ring opens, so it follows what was just used.
@@ -102,6 +106,11 @@ internal fun SummonHome(
                     config = { latest.value.config },
                 )
             }
+
+        DisposableEffect(controller) {
+            onDropTarget(SummonDropTarget(controller))
+            onDispose { onDropTarget(null) }
+        }
 
         LaunchedEffect(controller.phase is SummonPhase.Open) { ringOpen.value = controller.phase is SummonPhase.Open }
 
@@ -180,10 +189,15 @@ private fun SummonOpenRing(
                 reducedMotion = state.launcherSettings.motion.reducedMotion,
             ),
         onDockIconPlaced = controller::placeDockIcon,
-        hint = ringHint(open).takeIf { state.launcherSettings.summon.showHints },
+        hint =
+            ringHint(
+                open,
+                dropping = controller.dropping != null,
+            ).takeIf { state.launcherSettings.summon.showHints },
         heightPx = screen.heightPx,
     )
-    summonReadout(open, model, state.launcherSettings.summon.keepGesture)?.let { readout ->
+    summonReadout(open, model, state.launcherSettings.summon.keepGesture)?.takeIf { controller.dropping == null }?.let {
+            readout ->
         SummonReadoutCard(
             readout = readout,
             area =
@@ -327,8 +341,17 @@ private fun rememberSummonGestureConfig(
 
 /** What to do while nothing is aimed at; once something is, the readout says. */
 @Composable
-private fun ringHint(phase: SummonPhase.Open): String =
-    stringResource(if (phase.path.isNotEmpty()) R.string.summon_hint_back else R.string.summon_hint_aim)
+private fun ringHint(
+    phase: SummonPhase.Open,
+    dropping: Boolean,
+): String =
+    stringResource(
+        when {
+            dropping -> R.string.summon_hint_drop
+            phase.path.isNotEmpty() -> R.string.summon_hint_back
+            else -> R.string.summon_hint_aim
+        },
+    )
 
 /** TalkBack's route to everything the ring holds, plus the menu, without the gesture (AGENTS.md: a non-gesture way). */
 @Composable

@@ -44,6 +44,8 @@ internal sealed interface SummonEntry {
         override val label: String,
         val items: List<SummonEntry>,
         val icon: IconPackDrawableRef? = null,
+        /** The collection it shows, when it is one; null for a Home folder or Most used, which cannot be edited here. */
+        val collection: SummonCollectionId? = null,
     ) : SummonEntry {
         override val key: String get() = "folder:$id"
         override val role: SummonSlotRole get() = SummonSlotRole.FOLDER
@@ -169,6 +171,7 @@ internal class SummonRingModel private constructor(
                                 label = collection.name,
                                 items = collection.items.mapNotNull { entryOf(it, inside + collection.id) },
                                 icon = collection.icon,
+                                collection = collection.id,
                             )
                         }
                     is SummonSlot.Glance -> SummonEntry.Glance(slot.kind, glanceLabel(slot.kind))

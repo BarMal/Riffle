@@ -398,6 +398,7 @@ private fun HomeDestinationContent(
                             if (features.summon) {
                                 SummonHome(
                                     windowLayout = adaptiveStageWindowLayout,
+                                    onDropTarget = { dockHost.externalDrag = it },
                                     state = plan.stateFor(plan.currentMode),
                                     features = features,
                                     appIconLoader = appIconLoader,
