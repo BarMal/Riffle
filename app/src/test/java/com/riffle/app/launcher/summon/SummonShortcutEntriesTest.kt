@@ -1,6 +1,7 @@
 package com.riffle.app.launcher.summon
 
 import com.riffle.app.launcher.LauncherShellAction
+import com.riffle.app.launcher.SettingsPage
 import com.riffle.core.domain.launcher.apps.AppActivityName
 import com.riffle.core.domain.launcher.apps.AppIdentity
 import com.riffle.core.domain.launcher.apps.AppPackageName
@@ -15,7 +16,7 @@ import com.riffle.core.domain.launcher.summon.CITYMAPPER_PACKAGE
 import com.riffle.core.domain.launcher.summon.DirectionsApp
 import com.riffle.core.domain.launcher.summon.GOOGLE_MAPS_PACKAGE
 import com.riffle.core.domain.launcher.summon.GeoPoint
-import com.riffle.core.domain.launcher.summon.SummonRifflePlace
+import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
@@ -47,7 +48,7 @@ class SummonShortcutEntriesTest {
 
     private fun level(
         vararg shortcuts: SummonShortcut,
-        places: Set<SummonRifflePlace> = SummonRifflePlace.entries.toSet(),
+        actions: Set<SummonLauncherAction> = SummonLauncherAction.entries.toSet(),
     ) = SummonRingModel
         .from(
             settings = SummonSettings(slots = shortcuts.map(SummonSlot::Shortcut)),
@@ -55,13 +56,13 @@ class SummonShortcutEntriesTest {
             installed = listOf(InstalledApp(maps, "Maps")),
             glanceLabel = { "" },
             favouritesLabel = "Favourites",
-            extras = SummonRingExtras(shortcuts = SummonShortcutSource(places = places, label = { "label" })),
+            extras = SummonRingExtras(shortcuts = SummonShortcutSource(actions = actions, label = { "label" })),
         ).level(emptyList())
 
     @Test
-    fun aRifflePlaceOpensThatPlace() {
+    fun aLauncherActionDoesWhatItSays() {
         val entries =
-            level(*SummonRifflePlace.entries.map(SummonShortcut::Place).toTypedArray()).map {
+            level(*SummonLauncherAction.entries.map(SummonShortcut::Launcher).toTypedArray()).map {
                 (it as SummonEntry.Action).action
             }
         assertEquals(
@@ -70,14 +71,18 @@ class SummonShortcutEntriesTest {
                 LauncherShellAction.OpenAppDrawer,
                 LauncherShellAction.OpenStream,
                 LauncherShellAction.OpenSettings,
+                LauncherShellAction.OpenSettingsPage(SettingsPage.SUMMON),
+                LauncherShellAction.SetSummonMode(false),
+                LauncherShellAction.ChangeWallpaper,
             ),
             entries,
         )
     }
 
     @Test
-    fun aPlaceThatIsSwitchedOffIsLeftOff() {
-        val entries = level(SummonShortcut.Place(SummonRifflePlace.LIBRARY), places = setOf(SummonRifflePlace.SEARCH))
+    fun anActionWhosePlaceIsSwitchedOffIsLeftOff() {
+        val entries =
+            level(SummonShortcut.Launcher(SummonLauncherAction.LIBRARY), actions = setOf(SummonLauncherAction.SEARCH))
         assertEquals(emptyList<SummonEntry>(), entries)
     }
 

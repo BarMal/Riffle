@@ -1574,7 +1574,8 @@
     <string name="summon_link_failed">Nothing on this phone can open that</string>
     <string name="summon_shortcut_name">Name on the ring</string>
     <string name="summon_shortcut_save">Save</string>
-    <string name="summon_add_section_shortcuts">Shortcuts</string>
+    <string name="summon_add_section_shortcuts">Launcher actions</string>
+    <string name="summon_action_change_wallpaper">Change wallpaper</string>
     <string name="summon_add_directions">Directions…</string>
     <string name="summon_add_link">Link…</string>
     <string name="summon_directions_title">Directions</string>

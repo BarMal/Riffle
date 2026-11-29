@@ -2,8 +2,10 @@ package com.riffle.app.launcher.summon
 
 import android.content.Context
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
@@ -13,6 +15,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.riffle.app.R
 import com.riffle.app.launcher.LauncherShellAction
+import com.riffle.app.launcher.SettingsPage
 import com.riffle.core.domain.launcher.apps.AppIdentity
 import com.riffle.core.domain.launcher.apps.AppShortcutsByApp
 import com.riffle.core.domain.launcher.apps.InstalledApp
@@ -22,7 +25,7 @@ import com.riffle.core.domain.launcher.settings.EffectiveFeatures
 import com.riffle.core.domain.launcher.summon.CITYMAPPER_PACKAGE
 import com.riffle.core.domain.launcher.summon.DirectionsApp
 import com.riffle.core.domain.launcher.summon.GOOGLE_MAPS_PACKAGE
-import com.riffle.core.domain.launcher.summon.SummonRifflePlace
+import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.launch
 
@@ -31,7 +34,7 @@ import com.riffle.core.domain.launcher.summon.launch
  * each shortcut's name.
  */
 internal data class SummonShortcutSource(
-    val places: Set<SummonRifflePlace> = SummonRifflePlace.entries.toSet(),
+    val actions: Set<SummonLauncherAction> = SummonLauncherAction.entries.toSet(),
     val appShortcuts: AppShortcutsByApp = emptyMap(),
     val label: (SummonShortcut) -> String = { it.toString() },
 )
@@ -44,13 +47,9 @@ internal fun summonShortcutEntry(
 ): SummonEntry.Action? {
     val apps = installed.filter { it.enabled }.associateBy { it.identity }
     return when (shortcut) {
-        is SummonShortcut.Place ->
-            shortcut.place.takeIf { it in source.places }?.let {
-                SummonEntry.Action(
-                    null,
-                    source.label(shortcut),
-                    it.action,
-                )
+        is SummonShortcut.Launcher ->
+            shortcut.action.takeIf { it in source.actions }?.let {
+                SummonEntry.Action(null, source.label(shortcut), it.shellAction)
             }
         is SummonShortcut.Directions -> {
             val app = installed.firstOrNull { it.enabled && it.identity.packageName.value == shortcut.app.packageName }
@@ -101,13 +100,16 @@ private fun appActionEntry(
         ?.takeIf { action.app in apps }
         ?.let { live -> SummonEntry.Action(action.app, live.shortLabel, LauncherShellAction.LaunchAppShortcut(live)) }
 
-private val SummonRifflePlace.action: LauncherShellAction
+private val SummonLauncherAction.shellAction: LauncherShellAction
     get() =
         when (this) {
-            SummonRifflePlace.SEARCH -> LauncherShellAction.OpenSearch
-            SummonRifflePlace.LIBRARY -> LauncherShellAction.OpenAppDrawer
-            SummonRifflePlace.STREAM -> LauncherShellAction.OpenStream
-            SummonRifflePlace.SETTINGS -> LauncherShellAction.OpenSettings
+            SummonLauncherAction.SEARCH -> LauncherShellAction.OpenSearch
+            SummonLauncherAction.LIBRARY -> LauncherShellAction.OpenAppDrawer
+            SummonLauncherAction.STREAM -> LauncherShellAction.OpenStream
+            SummonLauncherAction.SETTINGS -> LauncherShellAction.OpenSettings
+            SummonLauncherAction.SUMMON_SETTINGS -> LauncherShellAction.OpenSettingsPage(SettingsPage.SUMMON)
+            SummonLauncherAction.TURN_OFF_SUMMON -> LauncherShellAction.SetSummonMode(false)
+            SummonLauncherAction.CHANGE_WALLPAPER -> LauncherShellAction.ChangeWallpaper
         }
 
 internal val DirectionsApp.packageName: String
@@ -117,19 +119,19 @@ internal val DirectionsApp.packageName: String
             DirectionsApp.CITYMAPPER -> CITYMAPPER_PACKAGE
         }
 
-/** The Riffle places this build has switched on. */
-internal fun EffectiveFeatures.summonPlaces(): Set<SummonRifflePlace> =
-    SummonRifflePlace.entries
+/** The launcher actions this build offers: Library and Stream only when they are switched on. */
+internal fun EffectiveFeatures.summonLauncherActions(): Set<SummonLauncherAction> =
+    SummonLauncherAction.entries
         .filter {
             when (it) {
-                SummonRifflePlace.LIBRARY -> library
-                SummonRifflePlace.STREAM -> stream
-                SummonRifflePlace.SEARCH, SummonRifflePlace.SETTINGS -> true
+                SummonLauncherAction.LIBRARY -> library
+                SummonLauncherAction.STREAM -> stream
+                else -> true
             }
         }.toSet()
 
 /**
- * A shortcut's name: a place's own, the name the user gave directions or a link, a pair's two apps, or an app
+ * A shortcut's name: a launcher action's own, the name the user gave directions or a link, a pair's two apps, or an app
  * shortcut's app and name. [appLabel] names an installed app.
  */
 internal fun summonShortcutLabel(
@@ -138,7 +140,7 @@ internal fun summonShortcutLabel(
     appLabel: (AppIdentity) -> String?,
 ): String =
     when (shortcut) {
-        is SummonShortcut.Place -> context.getString(shortcut.place.labelRes)
+        is SummonShortcut.Launcher -> context.getString(shortcut.action.labelRes)
         is SummonShortcut.Directions -> shortcut.name.ifBlank { shortcut.address }
         is SummonShortcut.Link -> shortcut.name.ifBlank { shortcut.uri }
         is SummonShortcut.Pair ->
@@ -155,23 +157,28 @@ internal fun summonShortcutLabel(
             )
     }
 
-private val SummonRifflePlace.labelRes: Int
+private val SummonLauncherAction.labelRes: Int
     get() =
         when (this) {
-            SummonRifflePlace.SEARCH -> R.string.summon_menu_search
-            SummonRifflePlace.LIBRARY -> R.string.summon_menu_library
-            SummonRifflePlace.STREAM -> R.string.summon_menu_stream
-            SummonRifflePlace.SETTINGS -> R.string.summon_menu_settings
+            SummonLauncherAction.SEARCH -> R.string.summon_menu_search
+            SummonLauncherAction.LIBRARY -> R.string.summon_menu_library
+            SummonLauncherAction.STREAM -> R.string.summon_menu_stream
+            SummonLauncherAction.SETTINGS -> R.string.summon_menu_settings
+            SummonLauncherAction.SUMMON_SETTINGS -> R.string.summon_menu_summon_settings
+            SummonLauncherAction.TURN_OFF_SUMMON -> R.string.summon_menu_leave
+            SummonLauncherAction.CHANGE_WALLPAPER -> R.string.summon_action_change_wallpaper
         }
 
-/** The glyph for an action with no app icon to show: App info, a Riffle place, a link, or a request (a lock). */
+/** The glyph for an action with no app icon to show: App info, a launcher action, a link, or a request (a lock). */
 internal fun LauncherShellAction.summonGlyph(): ImageVector =
     when (this) {
         is LauncherShellAction.OpenAppInfo -> Icons.Filled.Info
         LauncherShellAction.OpenSearch -> Icons.Filled.Search
         LauncherShellAction.OpenAppDrawer -> Icons.AutoMirrored.Filled.List
         LauncherShellAction.OpenStream -> Icons.Filled.Notifications
-        LauncherShellAction.OpenSettings -> Icons.Filled.Settings
+        LauncherShellAction.OpenSettings, is LauncherShellAction.OpenSettingsPage -> Icons.Filled.Settings
+        is LauncherShellAction.SetSummonMode -> Icons.AutoMirrored.Filled.ExitToApp
+        LauncherShellAction.ChangeWallpaper -> Icons.Filled.Home
         is LauncherShellAction.OpenSummonLink ->
             if (launch.packageName == null) Icons.AutoMirrored.Filled.Send else Icons.Filled.Place
         else -> Icons.Filled.Lock
@@ -180,7 +187,7 @@ internal fun LauncherShellAction.summonGlyph(): ImageVector =
 /** The glyph a shortcut shows where there is no app icon for it. */
 internal fun SummonShortcut.glyph(): ImageVector =
     when (this) {
-        is SummonShortcut.Place -> place.action.summonGlyph()
+        is SummonShortcut.Launcher -> action.shellAction.summonGlyph()
         is SummonShortcut.Directions -> Icons.Filled.Place
         is SummonShortcut.Link -> Icons.AutoMirrored.Filled.Send
         is SummonShortcut.Pair, is SummonShortcut.AppAction -> Icons.AutoMirrored.Filled.List
@@ -191,5 +198,5 @@ internal fun SummonShortcut.iconApp(): AppIdentity? =
     when (this) {
         is SummonShortcut.AppAction -> app
         is SummonShortcut.Pair -> first
-        is SummonShortcut.Place, is SummonShortcut.Directions, is SummonShortcut.Link -> null
+        is SummonShortcut.Launcher, is SummonShortcut.Directions, is SummonShortcut.Link -> null
     }

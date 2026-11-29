@@ -8,7 +8,7 @@ import com.riffle.core.domain.launcher.home.HomeLayout
 import com.riffle.core.domain.launcher.home.WidgetItem
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonHeader
-import com.riffle.core.domain.launcher.summon.SummonRifflePlace
+import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
@@ -56,8 +56,8 @@ private fun SummonSlot.isSameAppAction(other: SummonSlot.Shortcut): Boolean {
 private fun pairableApps(installed: List<InstalledApp>): List<InstalledApp> =
     installed.filter { it.enabled }.sortedBy { it.label.lowercase() }
 
-private fun placesNotIn(held: Set<SummonSlot>): List<SummonSlot> =
-    SummonRifflePlace.entries.map { SummonSlot.Shortcut(SummonShortcut.Place(it)) }.filterNot { it in held }
+private fun launcherActionsNotIn(held: Set<SummonSlot>): List<SummonSlot> =
+    SummonLauncherAction.entries.map { SummonSlot.Shortcut(SummonShortcut.Launcher(it)) }.filterNot { it in held }
 
 internal fun summonAddChoices(
     settings: SummonSettings,
@@ -81,7 +81,7 @@ internal fun summonAddChoices(
             installed
                 .filter { it.enabled && SummonSlot.App(it.identity) !in taken }
                 .sortedBy { it.label.lowercase() },
-        shortcuts = placesNotIn(taken),
+        shortcuts = launcherActionsNotIn(taken),
         appShortcuts = appShortcutsNotIn(taken, pairableApps(installed), appShortcuts),
         pairable = pairableApps(installed),
     )
@@ -109,7 +109,7 @@ internal fun summonCollectionAddChoices(
             installed
                 .filter { it.enabled && SummonSlot.App(it.identity) !in held }
                 .sortedBy { it.label.lowercase() },
-        shortcuts = placesNotIn(held),
+        shortcuts = launcherActionsNotIn(held),
         appShortcuts = appShortcutsNotIn(held, pairableApps(installed), appShortcuts),
         pairable = pairableApps(installed),
     )

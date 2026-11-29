@@ -9,8 +9,16 @@ const val CITYMAPPER_PACKAGE = "com.citymapper.app.release"
 private const val MAX_LATITUDE = 90.0
 private const val MAX_LONGITUDE = 180.0
 
-/** A Riffle place a ring item opens. */
-enum class SummonRifflePlace { SEARCH, LIBRARY, STREAM, SETTINGS }
+/** Something Riffle itself does from the ring: a place it opens, or a change to the launcher. Stored by name. */
+enum class SummonLauncherAction {
+    SEARCH,
+    LIBRARY,
+    STREAM,
+    SETTINGS,
+    SUMMON_SETTINGS,
+    TURN_OFF_SUMMON,
+    CHANGE_WALLPAPER,
+}
 
 enum class DirectionsApp { GOOGLE_MAPS, CITYMAPPER }
 
@@ -24,7 +32,7 @@ data class GeoPoint(
 
 /** Something a ring item does other than open an app: everything it needs is stored on it, and stays on the phone. */
 sealed interface SummonShortcut {
-    data class Place(val place: SummonRifflePlace) : SummonShortcut
+    data class Launcher(val action: SummonLauncherAction) : SummonShortcut
 
     /**
      * Directions to [address], named [name] on the ring. [point] is where [address] was found when it was saved:

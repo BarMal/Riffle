@@ -79,7 +79,7 @@ class SummonShortcutsTest {
     fun aShortcutCanBeSwappedForAnEditedOneWhereItStands() {
         val old = SummonSlot.Shortcut(SummonShortcut.Link("Old", "https://example.com"))
         val new = SummonSlot.Shortcut(SummonShortcut.Link("New", "https://example.org"))
-        val other = SummonSlot.Shortcut(SummonShortcut.Place(SummonRifflePlace.SEARCH))
+        val other = SummonSlot.Shortcut(SummonShortcut.Launcher(SummonLauncherAction.SEARCH))
         val id = SummonCollectionId("c")
         val settings =
             SummonSettings(
