@@ -18,17 +18,16 @@ internal data class SummonDirectionsDraft(
 
     /** The directions to save, given where the address was [found] (null: not looked up, or not found). */
     fun finish(found: GeoPoint?): SummonDirectionsOutcome {
-        if (address.isBlank()) return SummonDirectionsOutcome.NeedsAddress
-        val point =
-            if (coordinates.isBlank()) {
-                found
-            } else {
-                parseGeoPoint(coordinates) ?: return SummonDirectionsOutcome.BadCoordinates
-            }
-        if (point == null && app == DirectionsApp.CITYMAPPER) return SummonDirectionsOutcome.NeedsCoordinates
-        return SummonDirectionsOutcome.Ready(
-            SummonShortcut.Directions(name.trim(), address.trim(), point, app, mode),
-        )
+        val point = if (coordinates.isBlank()) found else parseGeoPoint(coordinates)
+        return when {
+            address.isBlank() -> SummonDirectionsOutcome.NeedsAddress
+            coordinates.isNotBlank() && point == null -> SummonDirectionsOutcome.BadCoordinates
+            point == null && app == DirectionsApp.CITYMAPPER -> SummonDirectionsOutcome.NeedsCoordinates
+            else ->
+                SummonDirectionsOutcome.Ready(
+                    SummonShortcut.Directions(name.trim(), address.trim(), point, app, mode),
+                )
+        }
     }
 
     companion object {

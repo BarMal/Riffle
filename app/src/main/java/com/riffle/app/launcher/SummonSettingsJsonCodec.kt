@@ -3,19 +3,14 @@ package com.riffle.app.launcher
 import com.riffle.core.domain.launcher.glance.GlanceWidgetKind
 import com.riffle.core.domain.launcher.home.LauncherItemId
 import com.riffle.core.domain.launcher.icons.IconPackDrawableRef
-import com.riffle.core.domain.launcher.summon.DirectionsApp
-import com.riffle.core.domain.launcher.summon.GeoPoint
 import com.riffle.core.domain.launcher.summon.SUMMON_ICON_SIZE_DP_RANGE
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonKeepGesture
-import com.riffle.core.domain.launcher.summon.SummonRifflePlace
 import com.riffle.core.domain.launcher.summon.SummonSettings
-import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.SummonTimings
-import com.riffle.core.domain.launcher.summon.TravelMode
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -27,9 +22,6 @@ private const val KIND_FAVOURITES = "favourites"
 private const val KIND_COLLECTION = "collection"
 private const val KIND_MOST_USED = "most_used"
 private const val KIND_SHORTCUT = "shortcut"
-private const val SHORTCUT_PLACE = "place"
-private const val SHORTCUT_DIRECTIONS = "directions"
-private const val SHORTCUT_LINK = "link"
 private const val KIND_NONE = "none"
 private const val KIND_CLOCK = "clock"
 private const val KIND_CLOCK_AND_DATE = "clock_and_date"
@@ -96,45 +88,8 @@ private fun encodeSummonSlot(slot: SummonSlot): JSONObject =
         SummonSlot.Favourites -> JSONObject().put("kind", KIND_FAVOURITES)
         is SummonSlot.Collection -> JSONObject().put("kind", KIND_COLLECTION).put("id", slot.id.value)
         SummonSlot.MostUsed -> JSONObject().put("kind", KIND_MOST_USED)
-        is SummonSlot.Shortcut -> encodeShortcut(slot.shortcut).put("kind", KIND_SHORTCUT)
+        is SummonSlot.Shortcut -> encodeSummonShortcut(slot.shortcut).put("kind", KIND_SHORTCUT)
     }
-
-// Enum values are stored by name: like the kinds, never rename one.
-private fun encodeShortcut(shortcut: SummonShortcut): JSONObject =
-    when (shortcut) {
-        is SummonShortcut.Place -> JSONObject().put("type", SHORTCUT_PLACE).put("place", shortcut.place.name)
-        is SummonShortcut.Directions ->
-            JSONObject()
-                .put("type", SHORTCUT_DIRECTIONS)
-                .put("name", shortcut.name)
-                .put("address", shortcut.address)
-                .put("app", shortcut.app.name)
-                .put("mode", shortcut.mode.name)
-                .apply { shortcut.point?.let { put("latitude", it.latitude).put("longitude", it.longitude) } }
-        is SummonShortcut.Link ->
-            JSONObject()
-                .put("type", SHORTCUT_LINK)
-                .put("name", shortcut.name)
-                .put("uri", shortcut.uri)
-    }
-
-private fun JSONObject.toSummonShortcut(): SummonShortcut? =
-    when (optString("type")) {
-        SHORTCUT_PLACE -> enumNamed<SummonRifflePlace>(optString("place"))?.let(SummonShortcut::Place)
-        SHORTCUT_DIRECTIONS -> toDirections()
-        SHORTCUT_LINK -> optString("uri").takeIf(String::isNotBlank)?.let { SummonShortcut.Link(optString("name"), it) }
-        else -> null
-    }
-
-private fun JSONObject.toDirections(): SummonShortcut.Directions? {
-    val app = enumNamed<DirectionsApp>(optString("app")) ?: return null
-    val mode = enumNamed<TravelMode>(optString("mode")) ?: return null
-    val point =
-        if (has("latitude") && has("longitude")) GeoPoint(optDouble("latitude"), optDouble("longitude")) else null
-    return SummonShortcut.Directions(optString("name"), optString("address"), point, app, mode)
-}
-
-private inline fun <reified E : Enum<E>> enumNamed(name: String): E? = enumValues<E>().firstOrNull { it.name == name }
 
 private fun encodeCollection(collection: SummonCollection): JSONObject =
     JSONObject()

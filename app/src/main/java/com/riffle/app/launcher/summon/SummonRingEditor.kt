@@ -150,12 +150,7 @@ internal fun SummonRingEditor(
     if (adding) {
         SummonAddDialog(
             title = stringResource(R.string.summon_editor_add),
-            choices =
-                if (open == null) {
-                    summonAddChoices(summon, layout, installed)
-                } else {
-                    summonCollectionAddChoices(summon, open, installed)
-                },
+            choices = levelChoices(summon, open, layout, installed),
             label = label,
             onAdd = { slot -> set(summon.withSlotIn(destination, slot)) },
         ) { adding = false }
@@ -181,6 +176,23 @@ internal fun SummonRingEditor(
 }
 
 private const val SCRIM_ALPHA = 0.55f
+
+/** What can be added to the level showing: the ring's choices, or the open collection's. */
+private fun levelChoices(
+    summon: SummonSettings,
+    open: SummonCollectionId?,
+    layout: HomeLayout,
+    installed: List<InstalledApp>,
+): SummonAddChoices =
+    if (open == null) {
+        summonAddChoices(
+            summon,
+            layout,
+            installed,
+        )
+    } else {
+        summonCollectionAddChoices(summon, open, installed)
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

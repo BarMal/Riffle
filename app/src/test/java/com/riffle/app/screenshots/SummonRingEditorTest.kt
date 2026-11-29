@@ -1,13 +1,9 @@
 package com.riffle.app.screenshots
 
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextClearance
-import androidx.compose.ui.test.performTextInput
 import com.riffle.app.launcher.LauncherShellAction
 import com.riffle.app.launcher.summon.SummonRingEditor
 import com.riffle.core.domain.launcher.apps.AppActivityName
@@ -22,6 +18,7 @@ import com.riffle.core.domain.launcher.home.LauncherPageId
 import com.riffle.core.domain.launcher.home.LauncherViewMode
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
+import com.riffle.core.domain.launcher.summon.SummonRifflePlace
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
@@ -72,16 +69,11 @@ class SummonRingEditorTest {
     }
 
     @Test
-    fun aLinkIsEditedWhereItStands() {
-        show(summon.copy(slots = summon.slots + link))
-        composeRule.onNodeWithText("Docs").performClick()
-        val name = composeRule.onNode(hasSetTextAction() and hasText("Name on the ring"))
-        name.performTextClearance()
-        name.performTextInput("Team Docs")
-        composeRule.onNodeWithText("Save").performClick()
-        val saved = actions.single() as LauncherShellAction.SetSummonSettings
-        assertEquals(SummonSlot.Shortcut(SummonShortcut.Link("Team Docs", "https://docs")), saved.settings.slots.last())
-        assertEquals(summon.slots, saved.settings.slots.dropLast(1))
+    fun aShortcutShowsItsGlyphAndAPlaceIsNotOpened() {
+        show(summon.copy(slots = summon.slots + search))
+        composeRule.onNodeWithText("Search").performClick()
+        assertEquals(emptyList<LauncherShellAction>(), actions)
+        composeRule.onNodeWithContentDescription("Remove Search").assertExists()
     }
 
     @Test
@@ -119,7 +111,7 @@ class SummonRingEditorTest {
         val maps = app("maps")
         val travel = SummonCollectionId("travel")
         val travelSlot = SummonSlot.Collection(travel)
-        val link = SummonSlot.Shortcut(SummonShortcut.Link("Docs", "https://docs"))
+        val search = SummonSlot.Shortcut(SummonShortcut.Place(SummonRifflePlace.SEARCH))
         val summon =
             SummonSettings(
                 slots = listOf(SummonSlot.App(mail), SummonSlot.App(maps), travelSlot),

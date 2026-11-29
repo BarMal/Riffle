@@ -1,5 +1,11 @@
 package com.riffle.app.screenshots
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -7,14 +13,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import com.riffle.app.launcher.SummonAddDialog
-import com.riffle.app.launcher.summon.SummonAddChoices
-import com.riffle.app.launcher.summon.SummonDirectionsDialog
+import androidx.compose.ui.unit.dp
 import com.riffle.app.launcher.summon.SummonDirectionsDraft
+import com.riffle.app.launcher.summon.SummonDirectionsForm
+import com.riffle.app.launcher.summon.SummonLinkForm
 import com.riffle.core.domain.launcher.summon.DirectionsApp
 import com.riffle.core.domain.launcher.summon.GeoPoint
 import com.riffle.core.domain.launcher.summon.SummonShortcut
-import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.TravelMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,7 +30,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Making directions and links for the ring: the add picker's forms, the address lookup and what is saved. */
+/**
+ * The forms that make directions and links for the ring: the address lookup and what is saved. They are shown here
+ * outside their dialog, since a text field in a dialog window never lets Compose go idle under Robolectric.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [ScreenshotDevices.SDK], qualifiers = ScreenshotDevices.COMPACT_PHONE)
@@ -33,21 +41,19 @@ class SummonShortcutDialogsTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val added = mutableListOf<SummonSlot>()
     private val saved = mutableListOf<SummonShortcut.Directions>()
 
     private fun field(label: String) = composeRule.onNode(hasSetTextAction() and hasText(label))
 
     @Test
-    fun aLinkIsMadeInTheAddPicker() {
-        composeRule.setContent {
-            SummonAddDialog("Add", SummonAddChoices(emptyList(), emptyList(), emptyList()), { "" }, { added += it }) {}
-        }
-        composeRule.onNodeWithText("Link…").performClick()
-        field("Name on the ring").performTextInput("Timer")
+    fun aLinkIsSavedWithItsNameTrimmed() {
+        val links = mutableListOf<SummonShortcut.Link>()
+        composeRule.setContent { SummonLinkForm(SummonShortcut.Link("", ""), onSave = { links += it }) }
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+        field("Name on the ring").performTextInput(" Timer ")
         field("Link or app URI").performTextInput("clock://timer")
         composeRule.onNodeWithText("Save").performClick()
-        assertEquals(listOf(SummonSlot.Shortcut(SummonShortcut.Link("Timer", "clock://timer"))), added)
+        assertEquals(listOf(SummonShortcut.Link("Timer", "clock://timer")), links)
     }
 
     @Test
@@ -103,12 +109,16 @@ class SummonShortcutDialogsTest {
     private fun showDirections(found: GeoPoint?) {
         composeRule.setContent {
             ScreenshotBackdrop {
-                SummonDirectionsDialog(
-                    initial = SummonDirectionsDraft.new("Home"),
-                    onSave = { saved += it },
-                    onDismiss = {},
-                    geocoder = { found },
-                )
+                // The dialog's surface, which the form sits on in the app.
+                Surface(shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.padding(24.dp)) {
+                    Box(Modifier.padding(24.dp)) {
+                        SummonDirectionsForm(
+                            initial = SummonDirectionsDraft.new("Home"),
+                            onSave = { saved += it },
+                            geocoder = { found },
+                        )
+                    }
+                }
             }
         }
     }
