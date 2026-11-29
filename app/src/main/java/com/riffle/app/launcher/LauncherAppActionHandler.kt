@@ -20,6 +20,11 @@ internal class LauncherAppActionHandler(
                 true
             }
 
+            is LauncherAppActionRoute.OpenSummonLink -> {
+                callbacks.launch.openSummonLink(route.action)
+                true
+            }
+
             is LauncherAppActionRoute.OpenAppInfo -> {
                 callbacks.launch.openAppInfo(route.action)
                 true
@@ -79,4 +84,5 @@ internal data class LauncherAppLaunchCallbacks(
     val searchWeb: (LauncherShellAction.SearchWeb) -> Unit,
     val openAppInfo: (LauncherShellAction.OpenAppInfo) -> Unit,
     val uninstallApp: (LauncherShellAction.UninstallApp) -> Unit,
+    val openSummonLink: (LauncherShellAction.OpenSummonLink) -> Unit,
 )

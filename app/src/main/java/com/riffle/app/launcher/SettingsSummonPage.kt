@@ -25,8 +25,12 @@ import androidx.compose.ui.unit.dp
 import com.riffle.app.R
 import com.riffle.app.launcher.glance.labelRes
 import com.riffle.app.launcher.summon.SummonAddChoices
+import com.riffle.app.launcher.summon.SummonDirectionsDialog
+import com.riffle.app.launcher.summon.SummonDirectionsDraft
+import com.riffle.app.launcher.summon.SummonLinkDialog
 import com.riffle.app.launcher.summon.summonAddChoices
 import com.riffle.app.launcher.summon.summonHeaderChoices
+import com.riffle.app.launcher.summon.summonShortcutLabel
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.home.FolderItem
 import com.riffle.core.domain.launcher.home.HomeLayout
@@ -41,6 +45,7 @@ import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonKeepGesture
 import com.riffle.core.domain.launcher.summon.SummonSettings
+import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 
 private val PICKER_MAX_HEIGHT = 420.dp
@@ -270,6 +275,7 @@ internal fun rememberSummonSlotLabel(
             SummonSlot.Favourites -> favourites
             is SummonSlot.Collection -> collections.firstOrNull { it.id == slot.id }?.name ?: slot.id.value
             SummonSlot.MostUsed -> mostUsed
+            is SummonSlot.Shortcut -> summonShortcutLabel(context, slot.shortcut)
         }
     }
 }
@@ -290,6 +296,9 @@ private fun headerLabel(
     }
 }
 
+/** The shortcuts the add picker makes with a form rather than picks from its list. */
+private enum class SummonShortcutKind { DIRECTIONS, LINK }
+
 @Composable
 internal fun SummonAddDialog(
     title: String,
@@ -298,9 +307,31 @@ internal fun SummonAddDialog(
     onAdd: (SummonSlot) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var making by rememberSaveable { mutableStateOf<SummonShortcutKind?>(null) }
+    when (making) {
+        SummonShortcutKind.DIRECTIONS -> {
+            val name = stringResource(R.string.summon_directions_default_name)
+            SummonDirectionsDialog(
+                initial = SummonDirectionsDraft.new(name),
+                onSave = { onAdd(SummonSlot.Shortcut(it)) },
+                onDismiss = onDismiss,
+            )
+            return
+        }
+        SummonShortcutKind.LINK -> {
+            SummonLinkDialog(
+                initial = SummonShortcut.Link("", ""),
+                onSave = { onAdd(SummonSlot.Shortcut(it)) },
+                onDismiss = onDismiss,
+            )
+            return
+        }
+        null -> Unit
+    }
     val groups =
         listOf(
             R.string.settings_summon_add_section_places to choices.places,
+            R.string.summon_add_section_shortcuts to choices.shortcuts,
             R.string.settings_summon_add_section_glances to choices.glances,
             R.string.settings_summon_add_section_apps to choices.apps.map { SummonSlot.App(it.identity) },
         ).filter { it.second.isNotEmpty() }
@@ -308,19 +339,26 @@ internal fun SummonAddDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            if (groups.isEmpty()) {
-                Text(stringResource(R.string.settings_summon_nothing_to_add))
-            } else {
-                val headings = groups.map { stringResource(it.first) }
-                LazyColumn(Modifier.heightIn(max = PICKER_MAX_HEIGHT)) {
-                    groups.forEachIndexed { groupIndex, (_, slots) ->
-                        item { SettingsSecondaryText(text = headings[groupIndex]) }
-                        items(slots) { slot ->
-                            TextButton(onClick = {
-                                onAdd(slot)
-                                onDismiss()
-                            }) { Text(label(slot)) }
+            val headings = groups.map { stringResource(it.first) }
+            LazyColumn(Modifier.heightIn(max = PICKER_MAX_HEIGHT)) {
+                item {
+                    Row {
+                        TextButton(onClick = { making = SummonShortcutKind.DIRECTIONS }) {
+                            Text(stringResource(R.string.summon_add_directions))
                         }
+                        TextButton(onClick = { making = SummonShortcutKind.LINK }) {
+                            Text(stringResource(R.string.summon_add_link))
+                        }
+                    }
+                }
+                if (groups.isEmpty()) item { Text(stringResource(R.string.settings_summon_nothing_to_add)) }
+                groups.forEachIndexed { groupIndex, (_, slots) ->
+                    item { SettingsSecondaryText(text = headings[groupIndex]) }
+                    items(slots) { slot ->
+                        TextButton(onClick = {
+                            onAdd(slot)
+                            onDismiss()
+                        }) { Text(label(slot)) }
                     }
                 }
             }

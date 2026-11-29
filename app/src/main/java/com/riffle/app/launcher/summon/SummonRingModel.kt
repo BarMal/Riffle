@@ -176,6 +176,7 @@ internal class SummonRingModel private constructor(
                         }
                     is SummonSlot.Glance -> SummonEntry.Glance(slot.kind, glanceLabel(slot.kind))
                     SummonSlot.MostUsed -> extras.mostUsed?.let { mostUsedEntry(it, ::appEntry) }
+                    is SummonSlot.Shortcut -> summonShortcutEntry(slot.shortcut, extras.shortcuts, installed)
                     SummonSlot.Favourites ->
                         SummonEntry.Favourites(
                             favouritesLabel,
@@ -188,10 +189,11 @@ internal class SummonRingModel private constructor(
     }
 }
 
-/** What the ring needs beyond the settings and Home: each app's quick actions, and Most used. */
+/** What the ring needs beyond the settings and Home: each app's quick actions, Most used, and shortcuts' names. */
 internal data class SummonRingExtras(
     val actions: SummonAppActionSource = SummonAppActionSource(),
     val mostUsed: SummonMostUsed? = null,
+    val shortcuts: SummonShortcutSource = SummonShortcutSource(),
 )
 
 private const val MOST_USED_ID = "most-used"

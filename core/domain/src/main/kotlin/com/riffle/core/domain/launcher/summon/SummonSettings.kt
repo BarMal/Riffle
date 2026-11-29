@@ -36,6 +36,9 @@ sealed interface SummonSlot {
 
     /** One of Summon's own collections ([SummonSettings.collections]); one that no longer exists is skipped. */
     data class Collection(val id: SummonCollectionId) : SummonSlot
+
+    /** A Riffle place, directions or a link: something letting go does rather than an app it opens. */
+    data class Shortcut(val shortcut: SummonShortcut) : SummonSlot
 }
 
 /** What sits above the ring at rest, where Home's clock would be. */

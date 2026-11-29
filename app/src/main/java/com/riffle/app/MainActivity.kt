@@ -486,6 +486,11 @@ class MainActivity : ComponentActivity() {
                                     searchWeb = { action -> webSearchLauncher.launch(action.query) },
                                     openAppInfo = { action -> appLauncher.openAppInfo(action.identity) },
                                     uninstallApp = { action -> appLauncher.uninstall(action.identity) },
+                                    openSummonLink = { action ->
+                                        if (!dependencies.summonLinkLauncher.launch(action.launch)) {
+                                            Toast.makeText(this, R.string.summon_link_failed, Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
                                 ),
                             addAppToHome = { action -> shellViewModel.onAddAppToHome(action.app) },
                             requestAddWidget = ::handleWidgetAddRequest,

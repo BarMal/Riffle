@@ -71,6 +71,7 @@ import com.riffle.core.domain.launcher.settings.ReducedMotionPreference
 import com.riffle.core.domain.launcher.settings.SearchResultPresentation
 import com.riffle.core.domain.launcher.settings.SearchSettings
 import com.riffle.core.domain.launcher.summon.SummonDestination
+import com.riffle.core.domain.launcher.summon.SummonLaunch
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.widgets.WidgetProviderDimensions
 import com.riffle.core.domain.launcher.widgets.WidgetProviderIdentity
@@ -230,6 +231,9 @@ sealed interface LauncherShellAction {
     ) : LauncherShellAction
 
     data class LaunchAppShortcut(val shortcut: AppShortcut) : LauncherShellAction
+
+    /** A Summon shortcut's link: directions, or a link the user saved. */
+    data class OpenSummonLink(val launch: SummonLaunch) : LauncherShellAction
 
     data class SearchWeb(val query: String) : LauncherShellAction
 

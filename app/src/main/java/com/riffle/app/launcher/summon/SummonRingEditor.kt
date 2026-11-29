@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,9 +63,11 @@ import com.riffle.core.domain.launcher.home.HomeLayout
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonDestination
 import com.riffle.core.domain.launcher.summon.SummonSettings
+import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.collection
 import com.riffle.core.domain.launcher.summon.itemsIn
+import com.riffle.core.domain.launcher.summon.withItemReplacedIn
 import com.riffle.core.domain.launcher.summon.withNewCollection
 import com.riffle.core.domain.launcher.summon.withSlotIn
 import com.riffle.core.domain.launcher.summon.withoutItemIn
@@ -98,6 +101,7 @@ internal fun SummonRingEditor(
     var path by rememberSaveable { mutableStateOf(listOf<String>()) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingCollection by rememberSaveable { mutableStateOf(false) }
+    var editingShortcut by rememberSaveable { mutableStateOf<Int?>(null) }
     val open = path.lastOrNull()?.let(::SummonCollectionId)?.takeIf { summon.collection(it) != null }
     val destination = open?.let(SummonDestination::InCollection) ?: SummonDestination.Ring
     val set: (SummonSettings) -> Unit = { onAction(LauncherShellAction.SetSummonSettings(it)) }
@@ -131,10 +135,11 @@ internal fun SummonRingEditor(
             items = summon.itemsIn(destination),
             label = label,
             appIconLoader = appIconLoader,
-            onOpen = { slot ->
+            onOpen = { index, slot ->
                 when (slot) {
                     is SummonSlot.Collection -> path = path + slot.id.value
                     is SummonSlot.App -> onAction(LauncherShellAction.OpenChangeIcon(slot.identity, label(slot)))
+                    is SummonSlot.Shortcut -> if (slot.shortcut !is SummonShortcut.Place) editingShortcut = index
                     else -> Unit
                 }
             },
@@ -154,6 +159,13 @@ internal fun SummonRingEditor(
             label = label,
             onAdd = { slot -> set(summon.withSlotIn(destination, slot)) },
         ) { adding = false }
+    }
+    editingShortcut?.let { index ->
+        ShortcutEditor(
+            slot = summon.itemsIn(destination).getOrNull(index) as? SummonSlot.Shortcut,
+            onSave = { set(summon.withItemReplacedIn(destination, index, SummonSlot.Shortcut(it))) },
+            onDismiss = { editingShortcut = null },
+        )
     }
     val editing = open?.let(summon::collection)
     if (editingCollection && editing != null) {
@@ -213,7 +225,7 @@ private fun EditorRing(
     items: List<SummonSlot>,
     label: (SummonSlot) -> String,
     appIconLoader: AppIconLoader,
-    onOpen: (SummonSlot) -> Unit,
+    onOpen: (Int, SummonSlot) -> Unit,
     onRemove: (Int) -> Unit,
     onAdd: () -> Unit,
 ) {
@@ -237,7 +249,7 @@ private fun EditorRing(
                 slot = slot,
                 name = label(slot),
                 appIconLoader = appIconLoader,
-                onOpen = { onOpen(slot) },
+                onOpen = { onOpen(index, slot) },
                 onRemove = { onRemove(index) },
                 modifier = Modifier.offset { place(index) },
             )
@@ -277,6 +289,12 @@ private fun EditorItem(
             Box(Modifier.size(EDIT_ITEM_SIZE), contentAlignment = Alignment.Center) {
                 if (slot is SummonSlot.App) {
                     LauncherAppIcon(slot.identity, name, appIconLoader, Modifier.size(EDIT_ICON_SIZE))
+                } else if (slot is SummonSlot.Shortcut) {
+                    GlassSurface(weight = GlassWeight.Thin, shape = CircleShape) {
+                        Box(Modifier.size(EDIT_ICON_SIZE), contentAlignment = Alignment.Center) {
+                            Icon(slot.shortcut.glyph(), contentDescription = null)
+                        }
+                    }
                 } else {
                     GlassSurface(weight = GlassWeight.Thin, shape = CircleShape) {
                         Box(Modifier.size(EDIT_ICON_SIZE), contentAlignment = Alignment.Center) {
@@ -301,5 +319,20 @@ private fun EditorItem(
                 tint = Color.White,
             )
         }
+    }
+}
+
+/** The form for the directions or link being edited, saving it back where it stands. */
+@Composable
+private fun ShortcutEditor(
+    slot: SummonSlot.Shortcut?,
+    onSave: (SummonShortcut) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    when (val shortcut = slot?.shortcut) {
+        is SummonShortcut.Directions ->
+            SummonDirectionsDialog(SummonDirectionsDraft.of(shortcut), onSave = onSave, onDismiss = onDismiss)
+        is SummonShortcut.Link -> SummonLinkDialog(shortcut, onSave = onSave, onDismiss = onDismiss)
+        is SummonShortcut.Place, null -> LaunchedEffect(Unit) { onDismiss() }
     }
 }
