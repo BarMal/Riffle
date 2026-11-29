@@ -28,6 +28,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.riffle.app.R
+import com.riffle.app.launcher.summon.SummonAddStatus
+import com.riffle.app.launcher.summon.SummonAddTarget
 import com.riffle.core.domain.launcher.apps.AppShortcut
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.cards.AppStageId
@@ -243,7 +245,7 @@ internal fun AppDrawerRowOverflowMenu(
     showButton: Boolean,
     onAction: (LauncherShellAction) -> Unit,
 ) {
-    val isShortcutMenuExpanded = remember(state.app.identity) { mutableStateOf(false) }
+    val page = remember(state.app.identity) { mutableStateOf(AppDrawerMenuPage.MAIN) }
 
     Box {
         if (showButton) {
@@ -254,29 +256,37 @@ internal fun AppDrawerRowOverflowMenu(
         RiffleContextMenu(
             expanded = isExpanded,
             onDismissRequest = {
-                isShortcutMenuExpanded.value = false
+                page.value = AppDrawerMenuPage.MAIN
                 onExpandedChange(false)
             },
         ) {
-            if (isShortcutMenuExpanded.value) {
-                AppDrawerShortcutMenuItems(
-                    items = state.shortcutItems,
-                    onAction = onAction,
-                    onBack = { isShortcutMenuExpanded.value = false },
-                    onExpandedChange = { expanded ->
-                        if (!expanded) {
-                            isShortcutMenuExpanded.value = false
-                        }
-                        onExpandedChange(expanded)
-                    },
-                )
-            } else {
-                AppDrawerMainMenuItems(
-                    state = state,
-                    onAction = onAction,
-                    onOpenShortcuts = { isShortcutMenuExpanded.value = true },
-                    onExpandedChange = onExpandedChange,
-                )
+            val closeTo: (Boolean) -> Unit = { expanded ->
+                if (!expanded) page.value = AppDrawerMenuPage.MAIN
+                onExpandedChange(expanded)
+            }
+            when (page.value) {
+                AppDrawerMenuPage.SHORTCUTS ->
+                    AppDrawerShortcutMenuItems(
+                        items = state.shortcutItems,
+                        onAction = onAction,
+                        onBack = { page.value = AppDrawerMenuPage.MAIN },
+                        onExpandedChange = closeTo,
+                    )
+                AppDrawerMenuPage.SUMMON ->
+                    SummonAddMenuItems(
+                        targets = state.summonTargets,
+                        onAction = onAction,
+                        onBack = { page.value = AppDrawerMenuPage.MAIN },
+                        onExpandedChange = closeTo,
+                    )
+                AppDrawerMenuPage.MAIN ->
+                    AppDrawerMainMenuItems(
+                        state = state,
+                        onAction = onAction,
+                        onOpenShortcuts = { page.value = AppDrawerMenuPage.SHORTCUTS },
+                        onOpenSummon = { page.value = AppDrawerMenuPage.SUMMON },
+                        onExpandedChange = onExpandedChange,
+                    )
             }
         }
     }
@@ -287,6 +297,7 @@ private fun AppDrawerMainMenuItems(
     state: AppDrawerRowState,
     onAction: (LauncherShellAction) -> Unit,
     onOpenShortcuts: () -> Unit,
+    onOpenSummon: () -> Unit,
     onExpandedChange: (Boolean) -> Unit,
 ) {
     // The app's own shortcuts lead the menu, up to four of them as rows of their own. The row after them holds the
@@ -304,6 +315,13 @@ private fun AppDrawerMainMenuItems(
             text = { Text(text = stringResource(R.string.menu_more_shortcut_actions)) },
             trailingIcon = { Text(text = "›") },
             onClick = onOpenShortcuts,
+        )
+    }
+    if (state.summonTargets.isNotEmpty()) {
+        DropdownMenuItem(
+            text = { Text(text = stringResource(R.string.menu_add_to_summon)) },
+            trailingIcon = { Text(text = "›") },
+            onClick = onOpenSummon,
         )
     }
     AppDrawerRowMenuItem(
@@ -466,4 +484,39 @@ internal data class AppDrawerRowState(
     val haptics: LauncherHaptics,
     /** The Library's drag to Home for this app: null when it is not offered or the app is on Home already. */
     val homeDrag: LibraryHomeDrag? = null,
+    /** Where the app could go on Summon's ring, while Summon is on; empty otherwise. */
+    val summonTargets: List<SummonAddTarget> = emptyList(),
 )
+
+private enum class AppDrawerMenuPage { MAIN, SHORTCUTS, SUMMON }
+
+/** The "Add to the ring" page: the ring and each collection, nested; full or already-holding places are disabled. */
+@Composable
+private fun SummonAddMenuItems(
+    targets: List<SummonAddTarget>,
+    onAction: (LauncherShellAction) -> Unit,
+    onBack: () -> Unit,
+    onExpandedChange: (Boolean) -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(text = stringResource(R.string.menu_back)) },
+        leadingIcon = { Text(text = "‹") },
+        onClick = onBack,
+    )
+    val ring = stringResource(R.string.menu_summon_ring)
+    targets.forEach { target ->
+        val place = if (target.path.isEmpty()) ring else target.path.joinToString(" › ")
+        val label =
+            when (target.status) {
+                SummonAddStatus.AVAILABLE -> place
+                SummonAddStatus.ADDED -> stringResource(R.string.menu_summon_added, place)
+                SummonAddStatus.FULL -> stringResource(R.string.menu_summon_full, place)
+            }
+        AppDrawerRowMenuItem(
+            text = label,
+            enabled = target.action != null,
+            onClick = { target.action?.let(onAction) },
+            onExpandedChange = onExpandedChange,
+        )
+    }
+}

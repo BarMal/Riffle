@@ -176,6 +176,7 @@ internal fun LauncherShellAction.launcherSettingsActionRoute(): LauncherSettings
         is LauncherShellAction.SetSimpleMode,
         is LauncherShellAction.SetSummonMode,
         is LauncherShellAction.SetSummonSettings,
+        is LauncherShellAction.AddAppToSummon,
         LauncherShellAction.ShowHintsAgain,
         is LauncherShellAction.SetScreenContentProtection,
         is LauncherShellAction.SelectReturnBehavior,

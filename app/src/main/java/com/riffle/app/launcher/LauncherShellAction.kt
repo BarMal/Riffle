@@ -70,6 +70,7 @@ import com.riffle.core.domain.launcher.settings.PairsMode
 import com.riffle.core.domain.launcher.settings.ReducedMotionPreference
 import com.riffle.core.domain.launcher.settings.SearchResultPresentation
 import com.riffle.core.domain.launcher.settings.SearchSettings
+import com.riffle.core.domain.launcher.summon.SummonDestination
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.widgets.WidgetProviderDimensions
 import com.riffle.core.domain.launcher.widgets.WidgetProviderIdentity
@@ -219,6 +220,12 @@ sealed interface LauncherShellAction {
     data class SelectSettingsLayoutDeviceClass(val deviceClass: HomeLayoutDeviceClass) : LauncherShellAction
 
     data class LaunchApp(val identity: AppIdentity) : LauncherShellAction
+
+    /** An app added to Summon's ring or one of its collections, from the app's long-press menu. */
+    data class AddAppToSummon(
+        val identity: AppIdentity,
+        val destination: SummonDestination,
+    ) : LauncherShellAction
 
     data class LaunchAppShortcut(val shortcut: AppShortcut) : LauncherShellAction
 
