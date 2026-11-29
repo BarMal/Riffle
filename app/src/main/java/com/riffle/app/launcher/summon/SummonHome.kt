@@ -66,6 +66,7 @@ private val PUSH_THROUGH = 48.dp
  * are untouched underneath and come back when Summon is turned off.
  */
 @Composable
+@Suppress("LongParameterList") // The shell's dependencies, as every Home surface takes them.
 internal fun SummonHome(
     state: LauncherShellState,
     features: EffectiveFeatures,

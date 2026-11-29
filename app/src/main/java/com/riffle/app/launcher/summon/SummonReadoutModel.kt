@@ -88,10 +88,18 @@ internal fun summonReadoutPlacement(
 ): SummonReadoutPlacement =
     when (fold) {
         is SummonFold.SideBySide ->
-            if (ringCentre.x < fold.splitDp * density) SummonReadoutPlacement.RIGHT_HALF else SummonReadoutPlacement.LEFT_HALF
+            if (ringCentre.x < fold.splitDp * density) {
+                SummonReadoutPlacement.RIGHT_HALF
+            } else {
+                SummonReadoutPlacement.LEFT_HALF
+            }
         is SummonFold.Tabletop -> SummonReadoutPlacement.ABOVE_FOLD
         SummonFold.None ->
-            if (ringCentre.y < height * HIGH_RING_FRACTION) SummonReadoutPlacement.BOTTOM else SummonReadoutPlacement.TOP
+            if (ringCentre.y < height * HIGH_RING_FRACTION) {
+                SummonReadoutPlacement.BOTTOM
+            } else {
+                SummonReadoutPlacement.TOP
+            }
     }
 
 /** How strongly something in the readout glows, 0..1, by its distance from the lit stretch of rim beside the icon. */
