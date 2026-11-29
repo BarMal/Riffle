@@ -6,6 +6,7 @@ import com.riffle.core.domain.launcher.home.HomeLayout
 import com.riffle.core.domain.launcher.home.containsHomeApp
 import com.riffle.core.domain.launcher.notifications.AppNotificationGroup
 import com.riffle.core.domain.launcher.settings.OverlayDockSettings
+import com.riffle.core.domain.launcher.summon.SummonSettings
 
 data class AppListContext(
     val homeLayout: HomeLayout,
@@ -17,6 +18,8 @@ data class AppListContext(
     val onAction: (LauncherShellAction) -> Unit,
     /** Where a held app can be carried to Home as a drag; null: not offered (Simple mode, over the Stream). */
     val homeDrag: LibraryHomeDrag? = null,
+    /** Summon's settings while Summon is on, so an app's menu can add it to the ring; null otherwise. */
+    val summon: SummonSettings? = null,
 )
 
 internal fun AppListContext.notificationCountFor(identity: AppIdentity): Int {

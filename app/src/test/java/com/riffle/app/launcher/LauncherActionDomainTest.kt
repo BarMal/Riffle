@@ -69,6 +69,7 @@ import com.riffle.core.domain.launcher.settings.PairsMode
 import com.riffle.core.domain.launcher.settings.ReducedMotionPreference
 import com.riffle.core.domain.launcher.settings.SearchResultPresentation
 import com.riffle.core.domain.launcher.settings.SearchSettings
+import com.riffle.core.domain.launcher.summon.SummonDestination
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.widgets.WidgetProviderClassName
 import com.riffle.core.domain.launcher.widgets.WidgetProviderDimensions
@@ -477,6 +478,13 @@ class LauncherActionDomainTest {
                 settings("SetSimpleMode", LauncherShellAction.SetSimpleMode(enabled = true)),
                 settings("SetSummonMode", LauncherShellAction.SetSummonMode(enabled = true)),
                 settings("SetSummonSettings", LauncherShellAction.SetSummonSettings(SummonSettings())),
+                settings(
+                    "AddAppToSummon",
+                    LauncherShellAction.AddAppToSummon(
+                        AppIdentity(AppPackageName("pkg.mail"), AppActivityName("pkg.mail.Main")),
+                        SummonDestination.Ring,
+                    ),
+                ),
                 settings("ShowHintsAgain", LauncherShellAction.ShowHintsAgain),
                 settings(
                     "SetScreenContentProtection",

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.riffle.app.launcher.summon.summonAddTargets
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.home.containsHomeApp
 import com.riffle.core.domain.launcher.home.containsHomeAppShortcut
@@ -148,4 +149,5 @@ internal fun InstalledApp.drawerRowState(
         showInlineActions = showInlineActions,
         haptics = context.haptics,
         homeDrag = context.homeDragFor(this),
+        summonTargets = context.summon?.let { summonAddTargets(it, identity) }.orEmpty(),
     )

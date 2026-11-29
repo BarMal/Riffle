@@ -16,8 +16,10 @@ import com.riffle.core.domain.launcher.settings.StreamSettings
 import com.riffle.core.domain.launcher.settings.coerced
 import com.riffle.core.domain.launcher.settings.with
 import com.riffle.core.domain.launcher.settings.withReducedTransparency
+import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.summonSeedApps
 import com.riffle.core.domain.launcher.summon.withHomeFoldersCopied
+import com.riffle.core.domain.launcher.summon.withSlotIn
 
 internal class LauncherSettingsStateReducer(
     private val homeLayoutRepository: HomeLayoutRepository,
@@ -318,6 +320,19 @@ internal class LauncherSettingsStateReducer(
                                     } else {
                                         state.launcherSettings.summon
                                     },
+                            ),
+                        launcherSettingsRepository = launcherSettingsRepository,
+                    )
+
+                is LauncherShellAction.AddAppToSummon ->
+                    state.withLauncherSettings(
+                        settings =
+                            state.launcherSettings.copy(
+                                summon =
+                                    state.launcherSettings.summon.withSlotIn(
+                                        action.destination,
+                                        SummonSlot.App(action.identity),
+                                    ),
                             ),
                         launcherSettingsRepository = launcherSettingsRepository,
                     )

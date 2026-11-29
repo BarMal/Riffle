@@ -744,6 +744,7 @@ private fun LibraryHomeSurface(
                 latestOnAction.value(action)
                 if (action.closesLibrary()) close()
             },
+            summon = state.launcherSettings.summon.takeIf { state.launcherSettings.effectiveFeatures().summon },
             // A held app can be carried to Home (not while the Library is over the Stream: no Home is showing).
             homeDrag =
                 if (libraryState.overStream) {
@@ -868,6 +869,7 @@ private fun AppLibraryHome(
             appIconLoader = appIconLoader,
             haptics = haptics,
             onAction = { action -> latestOnAction.value(action) },
+            summon = state.launcherSettings.summon.takeIf { state.launcherSettings.effectiveFeatures().summon },
         )
     val settingsLabel = stringResource(R.string.home_mode_settings)
     val actions =

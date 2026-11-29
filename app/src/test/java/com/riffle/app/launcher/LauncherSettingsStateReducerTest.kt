@@ -47,6 +47,7 @@ import com.riffle.core.domain.launcher.settings.StreamSettings
 import com.riffle.core.domain.launcher.settings.homeSystemBars
 import com.riffle.core.domain.launcher.summon.SUMMON_ARM_MILLIS_RANGE
 import com.riffle.core.domain.launcher.summon.SUMMON_ICON_SIZE_DP_RANGE
+import com.riffle.core.domain.launcher.summon.SummonDestination
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.SummonTimings
@@ -162,6 +163,20 @@ class LauncherSettingsStateReducerTest {
         assertEquals(clamped.launcherSettings, repository.savedSettings)
         // Everything the earlier choices set is kept.
         assertEquals(OpenCardPlacement.ABOVE_DOCK, clamped.launcherSettings.stream.openCardPlacement)
+    }
+
+    @Test
+    fun anAppAddedFromItsMenuLandsWhereChosen() {
+        val repository = FakeLauncherSettingsRepository()
+        val reducer = reducer(launcherSettingsRepository = repository)
+        val chat = AppIdentity(AppPackageName("pkg.chat"), AppActivityName("pkg.chat.Main"))
+        val start =
+            LauncherShellState().let {
+                it.copy(launcherSettings = it.launcherSettings.copy(summon = SummonSettings(slotCount = 3)))
+            }
+        val added = reducer.reduce(start, LauncherShellAction.AddAppToSummon(chat, SummonDestination.Ring))
+        assertEquals(listOf<SummonSlot>(SummonSlot.App(chat)), added.launcherSettings.summon.slots)
+        assertEquals(added.launcherSettings, repository.savedSettings)
     }
 
     @Test

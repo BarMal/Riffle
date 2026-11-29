@@ -1570,6 +1570,10 @@
         <item quantity="other">%1$d items</item>
     </plurals>
     <string name="summon_most_used">Most used</string>
+    <string name="menu_add_to_summon">Add to the ring</string>
+    <string name="menu_summon_ring">Ring</string>
+    <string name="menu_summon_added">%1$s (added)</string>
+    <string name="menu_summon_full">%1$s (full)</string>
     <string name="summon_hint_open_or_actions">Let go to open · push through for its actions</string>
     <string name="summon_hint_rest_to_keep">Let go to open · rest here to keep the card</string>
     <string name="summon_hint_slide_to_keep">Slide onto this card and let go to keep it</string>
