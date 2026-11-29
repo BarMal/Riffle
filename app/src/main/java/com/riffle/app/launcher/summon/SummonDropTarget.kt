@@ -26,7 +26,7 @@ internal class SummonDropTarget(
     override fun move(pointerInRoot: Offset) {
         val point = local(pointerInRoot)
         if (controller.dropping != null) {
-            controller.carry(point, SystemClock.uptimeMillis())
+            controller.move(point, SystemClock.uptimeMillis(), carrying = true)
         }
     }
 
