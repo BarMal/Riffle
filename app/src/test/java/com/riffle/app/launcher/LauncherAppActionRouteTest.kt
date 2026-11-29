@@ -9,6 +9,7 @@ import com.riffle.core.domain.launcher.apps.AppSearchContentFilter
 import com.riffle.core.domain.launcher.apps.AppShortcut
 import com.riffle.core.domain.launcher.apps.AppShortcutId
 import com.riffle.core.domain.launcher.apps.InstalledApp
+import com.riffle.core.domain.launcher.summon.SummonLaunch
 import com.riffle.core.domain.launcher.widgets.WidgetProviderClassName
 import com.riffle.core.domain.launcher.widgets.WidgetProviderDimensions
 import com.riffle.core.domain.launcher.widgets.WidgetProviderIdentity
@@ -30,6 +31,8 @@ class LauncherAppActionRouteTest {
         assertEquals(LauncherAppActionRoute.SearchWeb(searchWeb), searchWeb.launcherAppActionRoute())
         assertEquals(LauncherAppActionRoute.OpenAppInfo(openInfo), openInfo.launcherAppActionRoute())
         assertEquals(LauncherAppActionRoute.UninstallApp(uninstall), uninstall.launcherAppActionRoute())
+        val link = LauncherShellAction.OpenSummonLink(SummonLaunch("https://example.com", null, null))
+        assertEquals(LauncherAppActionRoute.OpenSummonLink(link), link.launcherAppActionRoute())
     }
 
     @Test

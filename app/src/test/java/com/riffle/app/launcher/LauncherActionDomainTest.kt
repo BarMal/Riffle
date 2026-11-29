@@ -70,6 +70,7 @@ import com.riffle.core.domain.launcher.settings.ReducedMotionPreference
 import com.riffle.core.domain.launcher.settings.SearchResultPresentation
 import com.riffle.core.domain.launcher.settings.SearchSettings
 import com.riffle.core.domain.launcher.summon.SummonDestination
+import com.riffle.core.domain.launcher.summon.SummonLaunch
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.widgets.WidgetProviderClassName
 import com.riffle.core.domain.launcher.widgets.WidgetProviderDimensions
@@ -261,6 +262,10 @@ class LauncherActionDomainTest {
                 app("LaunchApp", LauncherShellAction.LaunchApp(appIdentity)),
                 app("LaunchAppShortcut", LauncherShellAction.LaunchAppShortcut(appShortcut)),
                 app("SearchWeb", LauncherShellAction.SearchWeb("weather")),
+                app(
+                    "OpenSummonLink",
+                    LauncherShellAction.OpenSummonLink(SummonLaunch("https://example.com", null, null)),
+                ),
                 app("OpenAppInfo", LauncherShellAction.OpenAppInfo(appIdentity)),
                 app("UninstallApp", LauncherShellAction.UninstallApp(appIdentity)),
                 app("HideApp", LauncherShellAction.HideApp(appIdentity)),

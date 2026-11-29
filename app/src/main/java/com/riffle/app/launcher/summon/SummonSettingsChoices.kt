@@ -7,7 +7,9 @@ import com.riffle.core.domain.launcher.home.HomeLayout
 import com.riffle.core.domain.launcher.home.WidgetItem
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonHeader
+import com.riffle.core.domain.launcher.summon.SummonRifflePlace
 import com.riffle.core.domain.launcher.summon.SummonSettings
+import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.collection
 import com.riffle.core.domain.launcher.summon.homeFolderCollectionId
@@ -21,7 +23,12 @@ internal data class SummonAddChoices(
     val places: List<SummonSlot>,
     val glances: List<SummonSlot>,
     val apps: List<InstalledApp>,
+    /** The Riffle places; directions and links are made in the picker rather than chosen from a list. */
+    val shortcuts: List<SummonSlot> = emptyList(),
 )
+
+private fun placesNotIn(held: Set<SummonSlot>): List<SummonSlot> =
+    SummonRifflePlace.entries.map { SummonSlot.Shortcut(SummonShortcut.Place(it)) }.filterNot { it in held }
 
 internal fun summonAddChoices(
     settings: SummonSettings,
@@ -44,6 +51,7 @@ internal fun summonAddChoices(
             installed
                 .filter { it.enabled && SummonSlot.App(it.identity) !in taken }
                 .sortedBy { it.label.lowercase() },
+        shortcuts = placesNotIn(taken),
     )
 }
 
@@ -68,6 +76,7 @@ internal fun summonCollectionAddChoices(
             installed
                 .filter { it.enabled && SummonSlot.App(it.identity) !in held }
                 .sortedBy { it.label.lowercase() },
+        shortcuts = placesNotIn(held),
     )
 }
 

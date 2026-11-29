@@ -114,3 +114,28 @@ fun SummonSettings.withoutItemIn(
         SummonDestination.Ring -> removed(index)
         is SummonDestination.InCollection -> withoutCollectionItem(destination.id, index)
     }
+
+/** The item at [index] of what [destination] shows, swapped for [slot] where it stands. */
+fun SummonSettings.withItemReplacedIn(
+    destination: SummonDestination,
+    index: Int,
+    slot: SummonSlot,
+): SummonSettings {
+    if (index !in itemsIn(destination).indices) return this
+    return when (destination) {
+        SummonDestination.Ring -> copy(slots = slots.toMutableList().apply { set(index, slot) })
+        is SummonDestination.InCollection ->
+            copy(
+                collections =
+                    collections.map { c ->
+                        if (c.id == destination.id) {
+                            c.copy(
+                                items = c.items.toMutableList().apply { set(index, slot) },
+                            )
+                        } else {
+                            c
+                        }
+                    },
+            )
+    }
+}

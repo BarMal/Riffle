@@ -88,7 +88,7 @@ internal fun SummonHome(
     // Most used is read again each time the ring opens, so it follows what was just used.
     val ringOpen = remember { mutableStateOf(false) }
     val editing = rememberSaveable { mutableStateOf(false) }
-    val model = rememberSummonRingModel(state, rememberSummonMostUsed(state, ringOpen.value))
+    val model = rememberSummonRingModel(state, rememberSummonMostUsed(state, ringOpen.value), features)
     // A ring saved before collections may still hold Home folders: saving it copies them into collections, once.
     LaunchedEffect(settings.slots) {
         if (settings.slots.any { it is SummonSlot.Folder }) onAction(LauncherShellAction.SetSummonSettings(settings))
@@ -255,6 +255,7 @@ private class SummonInputs(
 private fun rememberSummonRingModel(
     state: LauncherShellState,
     mostUsed: SummonMostUsed?,
+    features: EffectiveFeatures,
 ): SummonRingModel {
     val context = LocalContext.current
     val favouritesLabel = stringResource(R.string.summon_favourites)
@@ -269,6 +270,7 @@ private fun rememberSummonRingModel(
         favouritesLabel,
         appInfoLabel,
         mostUsed,
+        features,
     ) {
         SummonRingModel.from(
             settings = settings,
@@ -281,6 +283,7 @@ private fun rememberSummonRingModel(
                 SummonRingExtras(
                     actions = SummonAppActionSource(state.appShortcutsByApp, appInfoLabel),
                     mostUsed = mostUsed,
+                    shortcuts = SummonShortcutSource(features.summonPlaces()) { summonShortcutLabel(context, it) },
                 ),
         )
     }

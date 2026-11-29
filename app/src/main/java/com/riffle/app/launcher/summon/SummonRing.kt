@@ -15,8 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -167,10 +165,10 @@ internal fun SlotGlyph(
         // App info's own glyph, an app's icon for its shortcuts, and a lock for a request (Most used's usage access).
         is SummonEntry.Action -> {
             val app = entry.app
-            when {
-                entry.action is LauncherShellAction.OpenAppInfo -> Icon(Icons.Filled.Info, contentDescription = null)
-                app != null -> LauncherAppIcon(app, entry.label, appIconLoader, Modifier.size(SLOT_ICON_SIZE))
-                else -> Icon(Icons.Filled.Lock, contentDescription = null)
+            if (app != null && entry.action !is LauncherShellAction.OpenAppInfo) {
+                LauncherAppIcon(app, entry.label, appIconLoader, Modifier.size(SLOT_ICON_SIZE))
+            } else {
+                Icon(entry.action.summonGlyph(), contentDescription = null)
             }
         }
         is SummonEntry.Glance -> Icon(entry.kind.glyph(), contentDescription = null)

@@ -6,6 +6,7 @@ import com.riffle.core.domain.launcher.apps.AppIdentity
 import com.riffle.core.domain.launcher.apps.AppPackageName
 import com.riffle.core.domain.launcher.apps.AppProfileType
 import com.riffle.core.domain.launcher.apps.AppSearchContentFilter
+import com.riffle.core.domain.launcher.summon.SummonLaunch
 import com.riffle.core.domain.launcher.widgets.WidgetProviderClassName
 import com.riffle.core.domain.launcher.widgets.WidgetProviderDimensions
 import com.riffle.core.domain.launcher.widgets.WidgetProviderIdentity
@@ -49,6 +50,17 @@ class LauncherAppActionHandlerTest {
                     ),
             )
         val action = LauncherShellAction.SearchWeb("weather")
+
+        assertTrue(handler.handle(action))
+
+        assertEquals(listOf(action), calls)
+    }
+
+    @Test
+    fun handlesSummonLinks() {
+        val calls = mutableListOf<LauncherShellAction.OpenSummonLink>()
+        val handler = handler(callbacks = callbacks(launch = launchCallbacks(openSummonLink = calls::add)))
+        val action = LauncherShellAction.OpenSummonLink(SummonLaunch("geo:0,0", null, null))
 
         assertTrue(handler.handle(action))
 
@@ -160,6 +172,7 @@ class LauncherAppActionHandlerTest {
         searchWeb: (LauncherShellAction.SearchWeb) -> Unit = {},
         openAppInfo: (LauncherShellAction.OpenAppInfo) -> Unit = {},
         uninstallApp: (LauncherShellAction.UninstallApp) -> Unit = {},
+        openSummonLink: (LauncherShellAction.OpenSummonLink) -> Unit = {},
     ): LauncherAppLaunchCallbacks =
         LauncherAppLaunchCallbacks(
             launchApp = launchApp,
@@ -167,6 +180,7 @@ class LauncherAppActionHandlerTest {
             searchWeb = searchWeb,
             openAppInfo = openAppInfo,
             uninstallApp = uninstallApp,
+            openSummonLink = openSummonLink,
         )
 
     private companion object {

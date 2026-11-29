@@ -2,6 +2,8 @@ package com.riffle.app.launcher.summon
 
 import com.riffle.app.launcher.LauncherShellAction
 import com.riffle.core.domain.launcher.apps.AppIdentity
+import com.riffle.core.domain.launcher.apps.AppPackageName
+import com.riffle.core.domain.launcher.apps.AppProfileId
 import com.riffle.core.domain.launcher.apps.AppShortcut
 import com.riffle.core.domain.launcher.apps.AppShortcutsByApp
 import com.riffle.core.domain.launcher.apps.InstalledApp
@@ -129,15 +131,7 @@ internal class SummonRingModel private constructor(
             val labels = installed.filter { it.enabled }.associate { it.identity to it.label }
             val groups = notifications.associateBy { it.packageName to it.profileId }
 
-            fun appEntry(identity: AppIdentity): SummonEntry.App? =
-                labels[identity]?.let { label ->
-                    SummonEntry.App(
-                        identity = identity,
-                        label = label,
-                        notifications = groups[identity.packageName to identity.profile.id],
-                        actions = extras.actions.actionsOf(identity),
-                    )
-                }
+            fun appEntry(identity: AppIdentity): SummonEntry.App? = appEntryOf(identity, labels, groups, extras.actions)
 
             fun appsOf(items: List<AppShortcutItem>): List<SummonEntry.App> =
                 items.filter { it.appShortcutId == null }.mapNotNull { appEntry(it.appIdentity) }
@@ -156,14 +150,7 @@ internal class SummonRingModel private constructor(
             ): SummonEntry? =
                 when (slot) {
                     is SummonSlot.App -> appEntry(slot.identity)
-                    is SummonSlot.Folder ->
-                        folders[slot.folderId]?.let {
-                            SummonEntry.Folder(
-                                "home:${it.id.value}",
-                                it.label,
-                                appsOf(it.items),
-                            )
-                        }
+                    is SummonSlot.Folder -> folders[slot.folderId]?.let { homeFolderEntry(it, ::appsOf) }
                     is SummonSlot.Collection ->
                         collections[slot.id]?.takeIf { slot.id !in inside }?.let { collection ->
                             SummonEntry.Folder(
@@ -176,6 +163,7 @@ internal class SummonRingModel private constructor(
                         }
                     is SummonSlot.Glance -> SummonEntry.Glance(slot.kind, glanceLabel(slot.kind))
                     SummonSlot.MostUsed -> extras.mostUsed?.let { mostUsedEntry(it, ::appEntry) }
+                    is SummonSlot.Shortcut -> summonShortcutEntry(slot.shortcut, extras.shortcuts, installed)
                     SummonSlot.Favourites ->
                         SummonEntry.Favourites(
                             favouritesLabel,
@@ -188,13 +176,36 @@ internal class SummonRingModel private constructor(
     }
 }
 
-/** What the ring needs beyond the settings and Home: each app's quick actions, and Most used. */
+/** What the ring needs beyond the settings and Home: each app's quick actions, Most used, and shortcuts' names. */
 internal data class SummonRingExtras(
     val actions: SummonAppActionSource = SummonAppActionSource(),
     val mostUsed: SummonMostUsed? = null,
+    val shortcuts: SummonShortcutSource = SummonShortcutSource(),
 )
 
 private const val MOST_USED_ID = "most-used"
+
+/** An installed app on the ring, with its notifications and quick actions; null when it is not installed. */
+private fun appEntryOf(
+    identity: AppIdentity,
+    labels: Map<AppIdentity, String>,
+    groups: Map<Pair<AppPackageName, AppProfileId>, AppNotificationGroup>,
+    actions: SummonAppActionSource,
+): SummonEntry.App? =
+    labels[identity]?.let { label ->
+        SummonEntry.App(
+            identity = identity,
+            label = label,
+            notifications = groups[identity.packageName to identity.profile.id],
+            actions = actions.actionsOf(identity),
+        )
+    }
+
+/** A Home folder not yet copied into a collection, as a level of its apps. */
+private fun homeFolderEntry(
+    folder: FolderItem,
+    appsOf: (List<AppShortcutItem>) -> List<SummonEntry.App>,
+): SummonEntry.Folder = SummonEntry.Folder("home:${folder.id.value}", folder.label, appsOf(folder.items))
 
 /** Most used as a level of its apps; without usage access, an entry that asks for it. */
 private fun mostUsedEntry(

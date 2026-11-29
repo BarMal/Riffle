@@ -8,6 +8,7 @@ import com.riffle.app.launcher.AndroidDockDefaultsResolver
 import com.riffle.app.launcher.AndroidHomeLayoutDeviceClassObserver
 import com.riffle.app.launcher.AndroidHomeRoleGateway
 import com.riffle.app.launcher.AndroidLauncherWallpaperController
+import com.riffle.app.launcher.AndroidSummonLinkLauncher
 import com.riffle.app.launcher.AndroidWallpaperPickerGateway
 import com.riffle.app.launcher.AndroidWebSearchLauncher
 import com.riffle.app.launcher.AndroidWidgetAddWindowSizeProvider
@@ -239,6 +240,7 @@ internal class MainActivityDependencies(
         }
     }
     val webSearchLauncher by lazy { AndroidWebSearchLauncher(activity) }
+    val summonLinkLauncher by lazy { AndroidSummonLinkLauncher(activity) }
     val appIconLoader by lazy {
         // One icon pipeline for the process (the Floating dock service draws through it too), given the stored style
         // before the first icon is drawn so nothing is first drawn in a style that is then replaced.

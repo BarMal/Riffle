@@ -18,7 +18,9 @@ import com.riffle.core.domain.launcher.home.LauncherPageId
 import com.riffle.core.domain.launcher.home.LauncherViewMode
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
+import com.riffle.core.domain.launcher.summon.SummonRifflePlace
 import com.riffle.core.domain.launcher.summon.SummonSettings
+import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -67,6 +69,14 @@ class SummonRingEditorTest {
     }
 
     @Test
+    fun aShortcutShowsItsGlyphAndAPlaceIsNotOpened() {
+        show(summon.copy(slots = summon.slots + search))
+        composeRule.onNodeWithText("Search").performClick()
+        assertEquals(emptyList<LauncherShellAction>(), actions)
+        composeRule.onNodeWithContentDescription("Remove Search").assertExists()
+    }
+
+    @Test
     fun theEditorReads() {
         show()
         composeRule.captureScreen()
@@ -79,11 +89,11 @@ class SummonRingEditorTest {
         composeRule.captureScreen()
     }
 
-    private fun show() {
+    private fun show(settings: SummonSettings = summon) {
         composeRule.setContent {
             ScreenshotBackdrop {
                 SummonRingEditor(
-                    summon = summon,
+                    summon = settings,
                     layout = layout,
                     installed = listOf(InstalledApp(mail, "Mail"), InstalledApp(maps, "Maps")),
                     appIconLoader = SolidColorAppIconLoader(),
@@ -101,6 +111,7 @@ class SummonRingEditorTest {
         val maps = app("maps")
         val travel = SummonCollectionId("travel")
         val travelSlot = SummonSlot.Collection(travel)
+        val search = SummonSlot.Shortcut(SummonShortcut.Place(SummonRifflePlace.SEARCH))
         val summon =
             SummonSettings(
                 slots = listOf(SummonSlot.App(mail), SummonSlot.App(maps), travelSlot),

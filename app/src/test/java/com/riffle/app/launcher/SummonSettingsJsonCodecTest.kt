@@ -8,13 +8,18 @@ import com.riffle.core.domain.launcher.home.LauncherItemId
 import com.riffle.core.domain.launcher.icons.IconPackDrawableRef
 import com.riffle.core.domain.launcher.settings.FeatureSettings
 import com.riffle.core.domain.launcher.settings.LauncherSettings
+import com.riffle.core.domain.launcher.summon.DirectionsApp
+import com.riffle.core.domain.launcher.summon.GeoPoint
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonKeepGesture
+import com.riffle.core.domain.launcher.summon.SummonRifflePlace
 import com.riffle.core.domain.launcher.summon.SummonSettings
+import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.SummonTimings
+import com.riffle.core.domain.launcher.summon.TravelMode
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,6 +62,29 @@ class SummonSettingsJsonCodecTest {
         val decoded = decodeLauncherSettings(encodeLauncherSettings(settings))
         assertEquals(custom, decoded.summon)
         assertEquals(true, decoded.features.summon)
+    }
+
+    @Test
+    fun everyShortcutSurvivesARoundTripAndOneThatCannotBeReadIsSkipped() {
+        val shortcuts =
+            SummonRifflePlace.entries.map(SummonShortcut::Place) +
+                listOf(
+                    SummonShortcut.Directions(
+                        "Home",
+                        "1 High St",
+                        GeoPoint(51.5, -0.12),
+                        DirectionsApp.CITYMAPPER,
+                        TravelMode.TRANSIT,
+                    ),
+                    SummonShortcut.Directions("Work", "2 Low Rd", null, DirectionsApp.GOOGLE_MAPS, TravelMode.CYCLE),
+                    SummonShortcut.Link("Timer", "clock://timer"),
+                )
+        val settings = SummonSettings(slots = shortcuts.map(SummonSlot::Shortcut))
+        val saved = JSONObject(encodeLauncherSettings(LauncherSettings(summon = settings)))
+        assertEquals(settings.slots, decodeLauncherSettings(saved.toString()).summon.slots)
+
+        saved.getJSONObject("summon").getJSONArray("slots").getJSONObject(0).put("place", "TELEPORT")
+        assertEquals(settings.slots.drop(1), decodeLauncherSettings(saved.toString()).summon.slots)
     }
 
     @Test

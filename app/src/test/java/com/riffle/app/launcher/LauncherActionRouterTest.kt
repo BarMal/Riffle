@@ -153,6 +153,7 @@ class LauncherActionRouterTest {
                             searchWeb = {},
                             openAppInfo = {},
                             uninstallApp = {},
+                            openSummonLink = {},
                         ),
                     addAppToHome = {},
                     requestAddWidget = {},
