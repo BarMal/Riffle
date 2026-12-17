@@ -20,6 +20,7 @@ import com.riffle.core.domain.launcher.home.LauncherPageId
 import com.riffle.core.domain.launcher.home.LauncherViewMode
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
+import com.riffle.core.domain.launcher.summon.SummonPositions
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import org.junit.Assert.assertEquals
@@ -41,7 +42,10 @@ class SummonRingEditorTest {
 
     private val actions = mutableListOf<LauncherShellAction>()
 
-    private fun savedPositions() = (actions.last() as LauncherShellAction.SetSummonSettings).settings.ringPositions
+    private fun savedPositions(): SummonPositions {
+        composeRule.waitForIdle()
+        return (actions.last() as LauncherShellAction.SetSummonSettings).settings.ringPositions
+    }
 
     @Test
     fun removingAPickedItemPutsItOnTheShelf() {
@@ -86,7 +90,10 @@ class SummonRingEditorTest {
     @Test
     fun tappingAnEmptyPositionWithNothingPickedOpensTheAddDialog() {
         show()
+        // A text field in a dialog window never lets Compose go idle under Robolectric, so the clock is stepped by hand.
+        composeRule.mainClock.autoAdvance = false
         composeRule.onNodeWithContentDescription("Empty, down").performClick()
+        composeRule.mainClock.advanceTimeByFrame()
         composeRule.onNodeWithText("Add here").assertExists()
     }
 

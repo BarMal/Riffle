@@ -26,6 +26,11 @@ enum class SettingKey(
         R.string.setting_summon_edit_ring_keywords,
     ),
     SUMMON_REACH(SettingsPage.SUMMON, R.string.setting_summon_reach, R.string.setting_summon_reach_keywords),
+    SUMMON_ALL_APPS(
+        SettingsPage.SUMMON,
+        R.string.setting_summon_all_apps,
+        R.string.setting_summon_all_apps_keywords,
+    ),
     SUMMON_FEEL(SettingsPage.SUMMON, R.string.setting_summon_feel, R.string.setting_summon_feel_keywords),
     SUMMON_PUSH_THROUGH(
         SettingsPage.SUMMON,

@@ -99,7 +99,12 @@ internal fun SettingsSummonPageContent(
 
     if (summon.reach) SummonFeelSection(summon, set)
 
-    SummonAllAppsSettings(settings = summon, installed = state.installedApps, onChange = set)
+    SummonAllAppsSettings(
+        settings = summon,
+        installed = state.installedApps,
+        onChange = set,
+        modifier = Modifier.settingAnchor(SettingKey.SUMMON_ALL_APPS),
+    )
 
     SummonCollectionsSection(
         summon = summon,

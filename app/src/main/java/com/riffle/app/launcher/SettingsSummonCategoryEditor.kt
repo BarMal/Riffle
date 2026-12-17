@@ -1,11 +1,15 @@
 package com.riffle.app.launcher
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -124,7 +128,8 @@ private fun moveTargets(
     }
 }
 
-/** With an app selected, the move ring; otherwise a line saying how to start. */
+/** With an app selected, the move ring, scrolled into view; otherwise a line saying how to start. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MoveArea(
     env: CategoryEditorEnv,
@@ -155,7 +160,10 @@ private fun MoveArea(
     val title =
         into?.let { res.getString(R.string.summon_cat_move_where, label, settings.collection(it)?.name.orEmpty()) }
             ?: res.getString(R.string.summon_cat_move_to, label)
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(app, into) { requester.bringIntoView() }
     CategoryMoveRing(
+        modifier = Modifier.bringIntoViewRequester(requester),
         title = title,
         targets = targets,
         cancelLabel = stringResource(R.string.summon_cat_move_cancel_short),

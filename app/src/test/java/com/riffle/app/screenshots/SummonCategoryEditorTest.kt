@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.riffle.app.launcher.SummonAllAppsSettings
 import com.riffle.core.domain.launcher.apps.AppActivityName
@@ -118,8 +119,8 @@ class SummonCategoryEditorTest {
         show(categories)
         composeRule.onNodeWithText("Media").performClick()
         composeRule.onNodeWithText("Camera").performClick()
-        composeRule.onNodeWithContentDescription("Move to Media").performClick()
-        composeRule.onNodeWithContentDescription("Move to Games").performClick()
+        composeRule.onNodeWithContentDescription("Move to Media").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Move to Games").performScrollTo().performClick()
         assertEquals(slot("Camera"), settings.collection(gamesId)?.items?.last())
         composeRule.onNodeWithText("Undo").performClick()
         assertEquals(categories, settings)

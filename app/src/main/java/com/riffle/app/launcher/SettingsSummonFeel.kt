@@ -46,42 +46,44 @@ internal fun SummonFeelSection(
             title = SettingKey.SUMMON_FEEL.label(),
             subtitle = stringResource(R.string.settings_summon_feel_subtitle),
         )
-        Column(
-            modifier = Modifier.settingAnchor(SettingKey.SUMMON_FEEL).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            summonFeelChoices().forEach { option ->
-                SettingsRadioOptionRow(
-                    title = stringResource(option.label),
-                    selected = option == choice,
-                    onClick = { set(summon.withFeelPreset(option.preset)) },
+        Column(Modifier.settingAnchor(SettingKey.SUMMON_FEEL)) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                summonFeelChoices().forEach { option ->
+                    SettingsRadioOptionRow(
+                        title = stringResource(option.label),
+                        selected = option == choice,
+                        onClick = { set(summon.withFeelPreset(option.preset)) },
+                    )
+                }
+                if (choice == null) {
+                    SettingsRadioOptionRow(
+                        title = stringResource(R.string.summon_settings_feel_custom),
+                        selected = true,
+                        onClick = { advanced = true },
+                    )
+                }
+                SettingsSecondaryText(
+                    text =
+                        stringResource(
+                            choice?.description ?: R.string.summon_settings_feel_custom_description,
+                        ),
                 )
             }
-            if (choice == null) {
-                SettingsRadioOptionRow(
-                    title = stringResource(R.string.summon_settings_feel_custom),
-                    selected = true,
-                    onClick = { advanced = true },
-                )
-            }
-            SettingsSecondaryText(
-                text =
-                    stringResource(
-                        choice?.description ?: R.string.summon_settings_feel_custom_description,
-                    ),
+            SummonPracticeCard(summon.feel)
+            SettingsClickableRow(
+                title = stringResource(R.string.settings_summon_feel_advanced),
+                onClick = { advanced = !advanced },
+                trailingContent = {
+                    Icon(
+                        if (advanced) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = null,
+                    )
+                },
             )
         }
-        SummonPracticeCard(summon.feel)
-        SettingsClickableRow(
-            title = stringResource(R.string.settings_summon_feel_advanced),
-            onClick = { advanced = !advanced },
-            trailingContent = {
-                Icon(
-                    if (advanced) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                    contentDescription = null,
-                )
-            },
-        )
         if (advanced) SummonAdvancedFeel(summon, set)
     }
 }

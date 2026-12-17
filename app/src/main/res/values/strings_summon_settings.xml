@@ -8,6 +8,8 @@
     <string name="setting_summon_reach">Reach-through ring</string>
     <string name="setting_summon_reach_keywords">summon reach through push ring older dwell rest experimental</string>
     <string name="settings_summon_reach_subtitle">Push through an item to go inside it. Turn off to use the older ring, which waits while you rest on an item.</string>
+    <string name="setting_summon_all_apps">All apps on the ring</string>
+    <string name="setting_summon_all_apps_keywords">summon all apps alphabet categories order title most used nested more</string>
     <string name="setting_summon_feel">Feel</string>
     <string name="setting_summon_feel_keywords">summon feel quick standard careful hold push through deliberate</string>
     <string name="settings_summon_feel_section">Feel</string>
