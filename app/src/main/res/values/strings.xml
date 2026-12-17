@@ -1579,6 +1579,7 @@
         <item quantity="other">%1$d items</item>
     </plurals>
     <string name="summon_most_used">Most used</string>
+    <string name="summon_all_apps">All apps</string>
     <string name="summon_menu_edit_ring">Edit the ring</string>
     <string name="summon_link_failed">Nothing on this phone can open that</string>
     <string name="summon_shortcut_name">Name on the ring</string>

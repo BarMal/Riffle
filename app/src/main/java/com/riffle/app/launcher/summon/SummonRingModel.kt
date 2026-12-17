@@ -166,6 +166,8 @@ internal class SummonRingModel private constructor(
                     is SummonSlot.Glance -> SummonEntry.Glance(slot.kind, glanceLabel(slot.kind))
                     SummonSlot.MostUsed -> extras.mostUsed?.let { mostUsedEntry(it, ::appEntry) }
                     is SummonSlot.Shortcut -> summonShortcutEntry(slot.shortcut, extras.shortcuts, installed)
+                    // All apps is drawn by the reach-through ring; this older ring skips it.
+                    SummonSlot.AllApps -> null
                     SummonSlot.Favourites ->
                         favouritesEntry(settings, favouritesLabel) {
                             appsOf(layout.dock.items.filterIsInstance<AppShortcutItem>())

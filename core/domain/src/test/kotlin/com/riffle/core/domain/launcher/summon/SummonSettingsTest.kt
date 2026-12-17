@@ -28,19 +28,18 @@ class SummonSettingsTest {
     }
 
     @Test
-    fun seedingFillsTheRingFromTheGivenAppsWithFavouritesAtTheBottom() {
+    fun seedingFillsTheRingFromTheGivenAppsAndLeavesAllAppsLowerLeft() {
         val apps = (1..10).map { app("a$it") }
         val seeded = SummonSettings().seeded(apps)
-        assertEquals(8, seeded.slots.size)
-        // Eight positions clockwise from the top: index 4 is straight down.
-        assertEquals(SummonSlot.Favourites, seeded.slots[4])
+        assertEquals(SummonSlot.AllApps, seeded.ringPositions.positions[SUMMON_ALL_APPS_POSITION])
         assertEquals((1..7).map { SummonSlot.App(app("a$it")) }, seeded.slots.filterIsInstance<SummonSlot.App>())
+        assertEquals(8, seeded.slots.size)
     }
 
     @Test
     fun seedingSkipsDuplicateAppsAndCopesWithFewApps() {
         val seeded = SummonSettings(slotCount = 6).seeded(listOf(app("a"), app("a"), app("b")))
-        assertEquals(listOf(appSlot("a"), appSlot("b"), SummonSlot.Favourites), seeded.slots)
+        assertEquals(listOf(appSlot("a"), appSlot("b"), SummonSlot.AllApps), seeded.slots)
     }
 
     @Test

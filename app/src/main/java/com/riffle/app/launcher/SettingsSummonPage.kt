@@ -270,6 +270,7 @@ internal fun rememberSummonSlotLabel(
     val context = LocalContext.current
     val favourites = stringResource(R.string.summon_favourites)
     val mostUsed = stringResource(R.string.summon_most_used)
+    val allApps = stringResource(R.string.summon_all_apps)
     val apps = installed.associate { it.identity to it.label }
     val folders = layout.pages.flatMap { it.items }.filterIsInstance<FolderItem>().associate { it.id to it.label }
     return { slot ->
@@ -280,6 +281,7 @@ internal fun rememberSummonSlotLabel(
             SummonSlot.Favourites -> favourites
             is SummonSlot.Collection -> collections.firstOrNull { it.id == slot.id }?.name ?: slot.id.value
             SummonSlot.MostUsed -> mostUsed
+            SummonSlot.AllApps -> allApps
             is SummonSlot.Shortcut -> summonShortcutLabel(context, slot.shortcut, apps::get)
         }
     }
