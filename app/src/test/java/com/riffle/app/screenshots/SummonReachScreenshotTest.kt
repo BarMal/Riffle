@@ -202,8 +202,9 @@ class SummonReachScreenshotTest {
             SummonEntry.Folder(
                 id = "tools",
                 label = "Tools",
-                items = listOf("clock", "files", "notes", "wallet", "scanner", "recorder", "compass", "level", "ruler")
-                    .map { entryApp(it) },
+                items =
+                    listOf("clock", "files", "notes", "wallet", "scanner", "recorder", "compass", "level", "ruler")
+                        .map { entryApp(it) },
             )
 
         val allApps = SummonEntry.Folder(id = "all-apps", label = "All apps", items = emptyList())
