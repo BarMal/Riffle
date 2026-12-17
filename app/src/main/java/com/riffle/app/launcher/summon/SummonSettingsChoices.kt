@@ -1,5 +1,7 @@
 package com.riffle.app.launcher.summon
 
+import androidx.annotation.StringRes
+import com.riffle.app.R
 import com.riffle.core.domain.launcher.apps.AppShortcutsByApp
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.glance.GlanceWidgetKind
@@ -8,6 +10,8 @@ import com.riffle.core.domain.launcher.home.HomeLayout
 import com.riffle.core.domain.launcher.home.WidgetItem
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonDockMode
+import com.riffle.core.domain.launcher.summon.SummonFeel
+import com.riffle.core.domain.launcher.summon.SummonFeelPreset
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonSettings
@@ -138,3 +142,38 @@ internal fun summonHeaderChoices(layout: HomeLayout): List<SummonHeaderChoice> =
             .filter { it.glance == null }
             .map { SummonHeaderChoice(SummonHeader.HomeWidget(it.id), widgetLabel = it.label) } +
         SummonHeaderChoice(SummonHeader.None)
+
+/** One of the named feels Settings offers: the preset and the words that name and describe it. */
+internal data class SummonFeelChoice(
+    val preset: SummonFeelPreset,
+    @StringRes val label: Int,
+    @StringRes val description: Int,
+)
+
+/** The named feels, quickest first. */
+internal fun summonFeelChoices(): List<SummonFeelChoice> =
+    listOf(
+        SummonFeelChoice(
+            SummonFeelPreset.QUICK,
+            R.string.summon_settings_feel_quick,
+            R.string.summon_settings_feel_quick_description,
+        ),
+        SummonFeelChoice(
+            SummonFeelPreset.STANDARD,
+            R.string.summon_settings_feel_standard,
+            R.string.summon_settings_feel_standard_description,
+        ),
+        SummonFeelChoice(
+            SummonFeelPreset.CAREFUL,
+            R.string.summon_settings_feel_careful,
+            R.string.summon_settings_feel_careful_description,
+        ),
+    )
+
+/** The choice [feel] matches exactly, or null when it is custom (then Settings says "Custom"). */
+internal fun summonFeelChoiceOf(feel: SummonFeel): SummonFeelChoice? =
+    summonFeelChoices().firstOrNull { it.preset == feel.preset }
+
+/** The settings with the feel of [preset]. */
+internal fun SummonSettings.withFeelPreset(preset: SummonFeelPreset): SummonSettings =
+    withFeel(SummonFeel.of(preset))
