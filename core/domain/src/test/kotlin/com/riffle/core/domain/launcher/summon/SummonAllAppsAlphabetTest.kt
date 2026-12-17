@@ -28,8 +28,7 @@ class SummonAllAppsAlphabetTest {
     private fun spread(
         count: Int,
         perLetter: Int,
-    ): List<SummonAppEntry> =
-        (0 until count).map { i -> testEntry("${'A' + (i % 26)}${i / 26 % perLetter}x$i") }
+    ): List<SummonAppEntry> = (0 until count).map { i -> testEntry("${'A' + (i % 26)}${i / 26 % perLetter}x$i") }
 
     @Test
     fun alwaysSevenGroupsEvenWhenEmpty() {

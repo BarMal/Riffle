@@ -1,12 +1,8 @@
 package com.riffle.core.domain.launcher.summon
 
-import com.riffle.core.domain.launcher.apps.AppActivityName
-import com.riffle.core.domain.launcher.apps.AppIdentity
-import com.riffle.core.domain.launcher.apps.AppPackageName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class SummonFeelTest {

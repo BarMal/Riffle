@@ -76,8 +76,7 @@ object SummonReachCards {
     private fun level(
         phase: SummonReachPhase.Open,
         plan: SummonReachPlan,
-    ): SummonReachCard =
-        plan.ownerOf(phase.path)?.let { SummonReachCard.Level(it) } ?: SummonReachCard.Hidden
+    ): SummonReachCard = plan.ownerOf(phase.path)?.let { SummonReachCard.Level(it) } ?: SummonReachCard.Hidden
 
     private fun item(
         phase: SummonReachPhase.Open,
