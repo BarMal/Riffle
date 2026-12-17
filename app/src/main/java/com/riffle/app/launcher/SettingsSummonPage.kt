@@ -34,6 +34,7 @@ import com.riffle.core.domain.launcher.summon.SummonKeepGesture
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonSlot
 
+private val PICKER_MAX_HEIGHT = 420.dp
 private const val ICON_SIZE_STEP = 4
 
 /** Settings > Home: the row that opens Summon's page and says whether it is on. */
