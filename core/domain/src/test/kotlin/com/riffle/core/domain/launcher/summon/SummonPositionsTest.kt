@@ -36,7 +36,8 @@ class SummonPositionsTest {
         val before = ring(a, null, b)
         val after = before.placed(5, c)
         assertEquals(c, after.positions[5])
-        assertEquals(before.positions.filterIndexed { i, _ -> i != 5 }, after.positions.filterIndexed { i, _ -> i != 5 })
+        val others = { p: SummonPositions -> p.positions.filterIndexed { i, _ -> i != 5 } }
+        assertEquals(others(before), others(after))
         assertTrue(after.shelf.isEmpty())
     }
 

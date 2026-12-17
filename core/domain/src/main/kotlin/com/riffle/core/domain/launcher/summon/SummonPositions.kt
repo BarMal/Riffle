@@ -73,7 +73,7 @@ data class SummonPositions(
     /** [slot] off the shelf; the ring is untouched. */
     fun unshelved(slot: SummonSlot): SummonPositions = if (slot in shelf) copy(shelf = shelf - slot) else this
 
-    /** The ring's items in order followed by the shelf, for readers of [SummonSettings.slots] that predate positions. */
+    /** The ring's items in order, then the shelf: for readers of [SummonSettings.slots] that predate positions. */
     fun toLegacySlots(): List<SummonSlot> = positions.filterNotNull() + shelf
 
     companion object {
