@@ -44,8 +44,7 @@ class SummonCategoryEditorTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun identity(name: String) =
-        AppIdentity(AppPackageName("pkg.$name"), AppActivityName("pkg.$name.Main"))
+    private fun identity(name: String) = AppIdentity(AppPackageName("pkg.$name"), AppActivityName("pkg.$name.Main"))
 
     private fun slot(name: String) = SummonSlot.App(identity(name))
 

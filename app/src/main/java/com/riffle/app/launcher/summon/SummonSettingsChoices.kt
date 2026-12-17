@@ -175,5 +175,4 @@ internal fun summonFeelChoiceOf(feel: SummonFeel): SummonFeelChoice? =
     summonFeelChoices().firstOrNull { it.preset == feel.preset }
 
 /** The settings with the feel of [preset]. */
-internal fun SummonSettings.withFeelPreset(preset: SummonFeelPreset): SummonSettings =
-    withFeel(SummonFeel.of(preset))
+internal fun SummonSettings.withFeelPreset(preset: SummonFeelPreset): SummonSettings = withFeel(SummonFeel.of(preset))

@@ -106,6 +106,7 @@ private fun moveTargets(
     describe: (String) -> String,
 ): List<CategoryMoveTarget> {
     val settings = env.settings
+
     fun target(
         id: SummonCollectionId?,
         tint: Color,
