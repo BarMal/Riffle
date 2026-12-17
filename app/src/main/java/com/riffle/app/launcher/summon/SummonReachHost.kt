@@ -20,8 +20,8 @@ import com.riffle.app.launcher.LauncherShellAction
 import com.riffle.app.launcher.glance.labelRes
 import com.riffle.core.domain.launcher.LauncherShellState
 import com.riffle.core.domain.launcher.settings.EffectiveFeatures
-import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.RingBounds
+import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.SummonFeel
 import com.riffle.core.domain.launcher.summon.SummonReachConfig
 import com.riffle.core.domain.launcher.summon.SummonReachEvent
