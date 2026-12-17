@@ -198,6 +198,7 @@ private fun SummonOverlays(
             appShortcuts = state.appShortcutsByApp,
             appIconLoader = appIconLoader,
             onAction = onAction,
+            focus = reach?.controller?.editFocus,
             onClose = {
                 editing.value = false
                 reach?.controller?.editFocus = null

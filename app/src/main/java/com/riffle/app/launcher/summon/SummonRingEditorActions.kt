@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName") // The actions and the row that offers them read as one file.
+
 package com.riffle.app.launcher.summon
 
 import androidx.compose.foundation.layout.Arrangement
