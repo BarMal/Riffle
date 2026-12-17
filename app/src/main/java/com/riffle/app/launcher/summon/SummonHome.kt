@@ -379,7 +379,7 @@ private fun ringHint(
 
 /** TalkBack's route to everything the ring holds, plus the menu, without the gesture (AGENTS.md: a non-gesture way). */
 @Composable
-private fun rememberSummonAccessibilityActions(
+internal fun rememberSummonAccessibilityActions(
     model: SummonRingModel,
     onAction: (LauncherShellAction) -> Unit,
     openMenu: () -> Unit,

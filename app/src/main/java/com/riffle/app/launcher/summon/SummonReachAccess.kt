@@ -1,5 +1,8 @@
+@file:Suppress("MatchingDeclarationName") // The item and the lists built from it read as one file.
+
 package com.riffle.app.launcher.summon
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -58,7 +61,7 @@ internal fun rememberSummonReachAccessibilityActions(
     val settingsLabel = stringResource(R.string.summon_menu_settings)
     return remember(model, menuLabel, settingsLabel) {
         summonReachAccessItems(model).map { item ->
-            CustomAccessibilityAction(reachAccessLabel({ id, args -> context.getString(id, *args) }, item)) {
+            CustomAccessibilityAction(reachAccessLabel(context.reachStrings(), item)) {
                 onAction(item.action)
                 true
             }
@@ -99,3 +102,7 @@ internal val REACH_DIRECTION_LABELS: Map<Int, Int> =
         6 to R.string.summon_reach_dir_left,
         7 to R.string.summon_reach_dir_up_left,
     )
+
+/** Android's formatted strings as the lookup [reachAccessLabel] takes. */
+@Suppress("SpreadOperator") // getString takes its arguments as varargs; the arrays here hold at most three.
+internal fun Context.reachStrings(): (Int, Array<out Any>) -> String = { id, args -> getString(id, *args) }

@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName") // The spot and the header slot that uses it read as one file.
+
 package com.riffle.app.launcher.summon
 
 import androidx.compose.animation.core.animateFloatAsState

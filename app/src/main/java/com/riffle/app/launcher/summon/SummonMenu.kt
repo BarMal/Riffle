@@ -161,7 +161,7 @@ private fun ReachMenuItems(
         verticalArrangement = Arrangement.spacedBy(RiffleSpacing.s),
     ) {
         summonReachAccessItems(reach).forEach { item ->
-            val label = reachAccessLabel({ id, args -> context.getString(id, *args) }, item)
+            val label = reachAccessLabel(context.reachStrings(), item)
             FilledTonalButton(
                 onClick = { run(item.action) },
                 modifier = Modifier.sizeIn(minHeight = MIN_TOUCH).semantics { contentDescription = label },
