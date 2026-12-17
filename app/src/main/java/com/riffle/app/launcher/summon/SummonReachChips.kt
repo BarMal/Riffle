@@ -135,15 +135,4 @@ private fun ReachChip(
 /** The direction of ring [position] in words ("up", "right", ...), for the spoken name of what sits there. */
 @Composable
 internal fun reachDirectionLabel(position: Int): String =
-    stringResource(
-        when (position) {
-            0 -> R.string.summon_reach_dir_up
-            1 -> R.string.summon_reach_dir_up_right
-            2 -> R.string.summon_reach_dir_right
-            3 -> R.string.summon_reach_dir_down_right
-            4 -> R.string.summon_reach_dir_down
-            5 -> R.string.summon_reach_dir_down_left
-            6 -> R.string.summon_reach_dir_left
-            else -> R.string.summon_reach_dir_up_left
-        },
-    )
+    stringResource(REACH_DIRECTION_LABELS.getValue(position))

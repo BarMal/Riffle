@@ -1,5 +1,9 @@
 package com.riffle.app.launcher.summon
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.riffle.core.domain.launcher.summon.SummonOuterChip
 import com.riffle.core.domain.launcher.summon.SummonReachCard
 import com.riffle.core.domain.launcher.summon.SummonReachHint
@@ -8,6 +12,14 @@ import com.riffle.core.domain.launcher.summon.SummonReachLevels
 private const val READOUT_NOTIFICATIONS = 3
 private const val BACK_ID = "back"
 private const val MORE_ID = "more"
+
+/** The glyph the card draws for Back and More, which have no entry of their own; null for anything else. */
+internal fun summonReachGlyph(entry: SummonEntry): ImageVector? =
+    when ((entry as? SummonEntry.Folder)?.id) {
+        BACK_ID -> Icons.AutoMirrored.Filled.ArrowBack
+        MORE_ID -> Icons.Filled.MoreVert
+        else -> null
+    }
 
 /** The words the card needs for the two things that have no entry of their own. */
 internal class SummonReachWords(

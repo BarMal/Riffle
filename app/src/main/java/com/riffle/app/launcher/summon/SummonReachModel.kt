@@ -27,6 +27,9 @@ internal class SummonReachModel(
     /** What running the item at [path] does; null for a category, which only opens. */
     fun actionAt(path: List<Int>): LauncherShellAction? = entryAt(path)?.let(::summonLaunchAction)
 
+    /** What the top position [position] draws as; null when it is empty. */
+    fun topAt(position: Int): SummonEntry? = tops.getOrNull(position)?.entry
+
     /** The apps on the top level, once each, for the non-gesture route to them. */
     val topApps: List<SummonEntry.App>
         get() = tops.mapNotNull { it?.entry as? SummonEntry.App }

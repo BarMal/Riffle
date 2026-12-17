@@ -4,14 +4,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.riffle.app.launcher.LauncherShellAction
+import com.riffle.app.launcher.summon.SummonCoachCard
 import com.riffle.app.launcher.summon.SummonEntry
 import com.riffle.app.launcher.summon.SummonFold
+import com.riffle.app.launcher.summon.SummonReachHeaderSlot
 import com.riffle.app.launcher.summon.SummonReachModel
 import com.riffle.app.launcher.summon.SummonReachRing
 import com.riffle.app.launcher.summon.SummonReachWords
@@ -19,6 +24,7 @@ import com.riffle.app.launcher.summon.SummonReadoutArea
 import com.riffle.app.launcher.summon.SummonReadoutCard
 import com.riffle.app.launcher.summon.SummonRingLook
 import com.riffle.app.launcher.summon.reachOf
+import com.riffle.app.launcher.summon.summonHeaderSpot
 import com.riffle.app.launcher.summon.summonReachReadout
 import com.riffle.app.launcher.summon.summonReadoutPlacement
 import com.riffle.core.domain.launcher.apps.AppActivityName
@@ -27,6 +33,7 @@ import com.riffle.core.domain.launcher.apps.AppPackageName
 import com.riffle.core.domain.launcher.glance.GlanceWidgetKind
 import com.riffle.core.domain.launcher.summon.RingBounds
 import com.riffle.core.domain.launcher.summon.RingPoint
+import com.riffle.core.domain.launcher.summon.SummonCoachStep
 import com.riffle.core.domain.launcher.summon.SummonReachCards
 import com.riffle.core.domain.launcher.summon.SummonReachPhase
 import com.riffle.core.domain.launcher.summon.SummonRingGeometry
@@ -41,7 +48,8 @@ import kotlin.math.sin
 
 /**
  * The reach-through Summon ring over the stand-in wallpaper: open at the top with nothing aimed, an app aimed with
- * its outer ring and Edit under the thumb, and inside a category with Back behind the thumb.
+ * its outer ring and Edit under the thumb, inside a category with Back behind the thumb, the header moved clear of
+ * a high ring, and the first-run coach.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -97,6 +105,32 @@ class SummonReachScreenshotTest {
         composeRule.captureScreen()
     }
 
+    @Test
+    fun theCoachShowsItsFirstStepAtTheBottomOfHome() {
+        composeRule.setContent {
+            ScreenshotBackdrop {
+                SummonCoachCard(step = SummonCoachStep.HOLD, reducedMotion = true, onNext = {}, onDismiss = {})
+            }
+        }
+        composeRule.captureScreen()
+    }
+
+    @Test
+    fun aHighRingMovesTheHeaderClearOfItToTheBottom() {
+        composeRule.setContent {
+            ScreenshotBackdrop { OpenReach(centreY = 0.3f, header = true) { centre, _ -> spec(centre) } }
+        }
+        composeRule.captureScreen()
+    }
+
+    @Test
+    fun aLowRingLeavesTheHeaderAtTheTop() {
+        composeRule.setContent {
+            ScreenshotBackdrop { OpenReach(header = true) { centre, _ -> spec(centre) } }
+        }
+        composeRule.captureScreen()
+    }
+
     private fun spec(
         centre: RingPoint,
         path: List<Int> = emptyList(),
@@ -130,7 +164,11 @@ class SummonReachScreenshotTest {
     }
 
     @Composable
-    private fun OpenReach(specOf: (RingPoint, Float) -> PhaseSpec) {
+    private fun OpenReach(
+        centreY: Float = 0.62f,
+        header: Boolean = false,
+        specOf: (RingPoint, Float) -> PhaseSpec,
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val density = LocalDensity.current
             val width = with(density) { maxWidth.toPx() }
@@ -138,7 +176,7 @@ class SummonReachScreenshotTest {
             val radius = with(density) { 108.dp.toPx() }
             val outerRadius = radius + with(density) { 64.dp.toPx() }
             val half = with(density) { 28.dp.toPx() }
-            val centre = RingPoint(width * 0.5f, height * 0.62f)
+            val centre = RingPoint(width * 0.5f, height * centreY)
             val ring =
                 SummonRingGeometry.layout(
                     centre = centre,
@@ -161,6 +199,12 @@ class SummonReachScreenshotTest {
                     leftCentre = shape.aim != null,
                 )
             Box(Modifier.fillMaxSize()) {
+                if (header) {
+                    val placement = summonReadoutPlacement(centre, height, SummonFold.None, density.density)
+                    SummonReachHeaderSlot(summonHeaderSpot(placement), millis = 0, insets = PaddingValues(0.dp)) {
+                        Text("12:45", style = MaterialTheme.typography.displayLarge, color = Color.White)
+                    }
+                }
                 SummonReachRing(
                     phase = phase,
                     model = model,

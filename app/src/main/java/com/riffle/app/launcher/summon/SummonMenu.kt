@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -57,6 +58,8 @@ internal fun SummonMenu(
     onAction: (LauncherShellAction) -> Unit,
     onDismiss: () -> Unit,
     onEditRing: () -> Unit = {},
+    /** The reach-through ring's contents, listed by name and direction in place of the earlier ring's apps. */
+    reach: SummonReachModel? = null,
 ) {
     val run: (LauncherShellAction) -> Unit = { action ->
         onDismiss()
@@ -82,7 +85,8 @@ internal fun SummonMenu(
             shape = RoundedCornerShape(28.dp),
         ) {
             Column(Modifier.padding(RiffleSpacing.l), verticalArrangement = Arrangement.spacedBy(RiffleSpacing.m)) {
-                val apps = summonApps(model)
+                val apps = if (reach == null) summonApps(model) else emptyList()
+                if (reach != null) ReachMenuItems(reach, run)
                 if (apps.isNotEmpty()) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(RiffleSpacing.m),
@@ -141,5 +145,29 @@ private fun MenuButton(
 ) {
     FilledTonalButton(onClick = onClick, modifier = Modifier.sizeIn(minHeight = MIN_TOUCH)) {
         Text(stringResource(label))
+    }
+}
+
+/** Each position of the reach-through ring as a button named with its direction; All apps opens the Library. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReachMenuItems(
+    reach: SummonReachModel,
+    run: (LauncherShellAction) -> Unit,
+) {
+    val context = LocalContext.current
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(RiffleSpacing.s),
+        verticalArrangement = Arrangement.spacedBy(RiffleSpacing.s),
+    ) {
+        summonReachAccessItems(reach).forEach { item ->
+            val label = reachAccessLabel({ id, args -> context.getString(id, *args) }, item)
+            FilledTonalButton(
+                onClick = { run(item.action) },
+                modifier = Modifier.sizeIn(minHeight = MIN_TOUCH).semantics { contentDescription = label },
+            ) {
+                Text(item.label)
+            }
+        }
     }
 }
