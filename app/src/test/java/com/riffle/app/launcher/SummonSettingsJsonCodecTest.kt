@@ -10,21 +10,28 @@ import com.riffle.core.domain.launcher.settings.FeatureSettings
 import com.riffle.core.domain.launcher.settings.LauncherSettings
 import com.riffle.core.domain.launcher.summon.DirectionsApp
 import com.riffle.core.domain.launcher.summon.GeoPoint
+import com.riffle.core.domain.launcher.summon.SummonAllAppsLayout
+import com.riffle.core.domain.launcher.summon.SummonCategoryOrder
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonDockMode
+import com.riffle.core.domain.launcher.summon.SummonFeel
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonKeepGesture
 import com.riffle.core.domain.launcher.summon.SummonLauncherAction
+import com.riffle.core.domain.launcher.summon.SummonPositions
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.SummonTimings
+import com.riffle.core.domain.launcher.summon.SummonUsageRank
 import com.riffle.core.domain.launcher.summon.TravelMode
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SummonSettingsJsonCodecTest {
@@ -162,5 +169,69 @@ class SummonSettingsJsonCodecTest {
         val decoded = decodeLauncherSettings(json.toString())
         assertEquals(SummonSettings().slots, decoded.summon.slots)
         assertEquals(true, decoded.features.summon)
+    }
+
+    @Test
+    fun settingsSavedBeforePositionsStillDecodeWithoutThemAndWithTheNewDefaults() {
+        val saved =
+            """
+            {"summon":{"slotCount":6,"slots":[{"kind":"favourites"},{"kind":"most_used"}],"collections":[],
+            "header":{"kind":"clock"},"showHints":true,"iconSizeDp":44,"keepGesture":"PUSH_THROUGH",
+            "dockMode":"FLOATING","dockShown":true,
+            "timings":{"armMillis":250,"previewMillis":350,"acceptMillis":450,"slideMillis":600}}}
+            """.trimIndent()
+        val decoded = decodeLauncherSettings(saved).summon
+        assertNull(decoded.positions)
+        assertEquals(listOf(SummonSlot.Favourites, SummonSlot.MostUsed), decoded.slots)
+        assertEquals(250, decoded.timings.armMillis)
+        assertEquals(SummonFeel.DEFAULT, decoded.feel)
+        assertEquals(SummonAllAppsLayout.ALPHABET, decoded.allAppsLayout)
+        assertEquals(SummonCategoryOrder.TITLE, decoded.categoryOrder)
+        assertTrue(decoded.categoryRoots.isEmpty())
+        assertEquals(SummonUsageRank.EMPTY, decoded.usageRank)
+        assertFalse(decoded.coachShown)
+        assertTrue(decoded.reach)
+    }
+
+    @Test
+    fun theRingWithGapsTheShelfAllAppsFeelCategoriesAndUsageSurviveARoundTrip() {
+        val ring =
+            SummonPositions(
+                positions =
+                    listOf(
+                        SummonSlot.App(mail),
+                        null,
+                        SummonSlot.Favourites,
+                        null,
+                        null,
+                        SummonSlot.AllApps,
+                        SummonSlot.Collection(SummonCollectionId("work")),
+                        null,
+                    ),
+                shelf = listOf(SummonSlot.MostUsed, SummonSlot.App(maps)),
+            )
+        val settings =
+            SummonSettings(collections = custom.collections)
+                .withPositions(ring)
+                .withFeel(SummonFeel(armMillis = 300, pushThroughDp = 72))
+                .withAllAppsLayout(SummonAllAppsLayout.CATEGORIES)
+                .withCategoryOrder(SummonCategoryOrder.MOST_USED)
+                .withCategoryRoots(listOf(SummonCollectionId("work"), SummonCollectionId("tools")))
+                .withCoachShown()
+                .copy(reach = false, usageRank = SummonUsageRank(123_456L, mapOf(mail to 7, maps to 2)))
+        val decoded = decodeLauncherSettings(encodeLauncherSettings(LauncherSettings(summon = settings))).summon
+        assertEquals(settings, decoded)
+        assertEquals(ring, decoded.positions)
+    }
+
+    @Test
+    fun unknownEnumNamesFallBackToTheirDefaults() {
+        val json = JSONObject(encodeLauncherSettings(LauncherSettings(summon = SummonSettings())))
+        json.getJSONObject("summon")
+            .put("allAppsLayout", "SPIRAL")
+            .put("categoryOrder", "RANDOM")
+        val decoded = decodeLauncherSettings(json.toString()).summon
+        assertEquals(SummonAllAppsLayout.ALPHABET, decoded.allAppsLayout)
+        assertEquals(SummonCategoryOrder.TITLE, decoded.categoryOrder)
     }
 }

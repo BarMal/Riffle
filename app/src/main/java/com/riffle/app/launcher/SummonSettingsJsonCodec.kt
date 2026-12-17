@@ -6,12 +6,9 @@ import com.riffle.core.domain.launcher.icons.IconPackDrawableRef
 import com.riffle.core.domain.launcher.summon.SUMMON_ICON_SIZE_DP_RANGE
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
-import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.SummonHeader
-import com.riffle.core.domain.launcher.summon.SummonKeepGesture
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonSlot
-import com.riffle.core.domain.launcher.summon.SummonTimings
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -23,6 +20,7 @@ private const val KIND_FAVOURITES = "favourites"
 private const val KIND_COLLECTION = "collection"
 private const val KIND_MOST_USED = "most_used"
 private const val KIND_SHORTCUT = "shortcut"
+private const val KIND_ALL_APPS = "all_apps"
 private const val KIND_NONE = "none"
 private const val KIND_CLOCK = "clock"
 private const val KIND_CLOCK_AND_DATE = "clock_and_date"
@@ -39,6 +37,17 @@ internal fun encodeSummonSettings(settings: SummonSettings): JSONObject =
         .put("keepGesture", settings.keepGesture.name)
         .put("dockMode", settings.dockMode.name)
         .put("dockShown", settings.dockShown)
+        .put("coachShown", settings.coachShown)
+        .put("reach", settings.reach)
+        .put("allAppsLayout", settings.allAppsLayout.name)
+        .put("categoryOrder", settings.categoryOrder.name)
+        .put("categoryRoots", JSONArray().apply { settings.categoryRoots.forEach { put(it.value) } })
+        .put(
+            "feel",
+            JSONObject().put("armMillis", settings.feel.armMillis).put("pushThroughDp", settings.feel.pushThroughDp),
+        )
+        .put("usageRank", encodeUsageRank(settings.usageRank))
+        .apply { settings.positions?.let { put("positions", encodePositions(it)) } }
         .put(
             "timings",
             JSONObject()
@@ -57,7 +66,6 @@ internal fun JSONObject.toSummonSettings(defaults: SummonSettings): SummonSettin
         } else {
             (0 until slotArray.length()).mapNotNull { index -> slotArray.optJSONObject(index)?.toSummonSlot() }
         }
-    val timings = optJSONObject("timings")
     val collectionArray = optJSONArray("collections")
     return SummonSettings(
         slots = slots,
@@ -68,24 +76,23 @@ internal fun JSONObject.toSummonSettings(defaults: SummonSettings): SummonSettin
         header = optJSONObject("header")?.toSummonHeader() ?: defaults.header,
         showHints = optBoolean("showHints", defaults.showHints),
         iconSizeDp = optInt("iconSizeDp", defaults.iconSizeDp).coerceIn(SUMMON_ICON_SIZE_DP_RANGE),
-        keepGesture =
-            SummonKeepGesture.entries.firstOrNull { it.name == optString("keepGesture") } ?: defaults.keepGesture,
-        dockMode = SummonDockMode.entries.firstOrNull { it.name == optString("dockMode") } ?: defaults.dockMode,
+        keepGesture = optEnum("keepGesture", defaults.keepGesture),
+        dockMode = optEnum("dockMode", defaults.dockMode),
         dockShown = optBoolean("dockShown", defaults.dockShown),
-        timings =
-            SummonTimings(
-                armMillis = timings?.optInt("armMillis", defaults.timings.armMillis) ?: defaults.timings.armMillis,
-                previewMillis =
-                    timings?.optInt("previewMillis", defaults.timings.previewMillis) ?: defaults.timings.previewMillis,
-                acceptMillis =
-                    timings?.optInt("acceptMillis", defaults.timings.acceptMillis) ?: defaults.timings.acceptMillis,
-                slideMillis =
-                    timings?.optInt("slideMillis", defaults.timings.slideMillis) ?: defaults.timings.slideMillis,
-            ).clamped(),
+        timings = optJSONObject("timings").toTimings(defaults.timings),
+        positions = optJSONObject("positions")?.toPositions() ?: defaults.positions,
+        feel = optJSONObject("feel")?.toFeel(defaults.feel) ?: defaults.feel,
+        allAppsLayout = optEnum("allAppsLayout", defaults.allAppsLayout),
+        categoryOrder = optEnum("categoryOrder", defaults.categoryOrder),
+        categoryRoots = optCollectionIds("categoryRoots") ?: defaults.categoryRoots,
+        usageRank = optJSONObject("usageRank")?.toUsageRank() ?: defaults.usageRank,
+        coachShown = optBoolean("coachShown", defaults.coachShown),
+        reach = optBoolean("reach", defaults.reach),
     ).withSlotCount(optInt("slotCount", defaults.slotCount))
 }
 
-private fun encodeSummonSlot(slot: SummonSlot): JSONObject =
+/** Shared with the positions codec. */
+internal fun encodeSummonSlot(slot: SummonSlot): JSONObject =
     when (slot) {
         is SummonSlot.App -> JSONObject().put("kind", KIND_APP).put("identity", encodeAppIdentity(slot.identity))
         is SummonSlot.Folder -> JSONObject().put("kind", KIND_FOLDER).put("id", slot.folderId.value)
@@ -93,6 +100,7 @@ private fun encodeSummonSlot(slot: SummonSlot): JSONObject =
         SummonSlot.Favourites -> JSONObject().put("kind", KIND_FAVOURITES)
         is SummonSlot.Collection -> JSONObject().put("kind", KIND_COLLECTION).put("id", slot.id.value)
         SummonSlot.MostUsed -> JSONObject().put("kind", KIND_MOST_USED)
+        SummonSlot.AllApps -> JSONObject().put("kind", KIND_ALL_APPS)
         is SummonSlot.Shortcut -> encodeSummonShortcut(slot.shortcut).put("kind", KIND_SHORTCUT)
     }
 
@@ -124,13 +132,14 @@ private fun JSONObject.toCollection(): SummonCollection? {
     )
 }
 
-private fun JSONObject.toSummonSlot(): SummonSlot? =
+internal fun JSONObject.toSummonSlot(): SummonSlot? =
     when (optString("kind")) {
         KIND_APP -> optJSONObject("identity")?.toAppIdentityOrNull()?.let(SummonSlot::App)
         KIND_FOLDER -> optString("id").takeIf(String::isNotBlank)?.let { SummonSlot.Folder(LauncherItemId(it)) }
         KIND_GLANCE -> glanceKind(optString("widget"))?.let(SummonSlot::Glance)
         KIND_FAVOURITES -> SummonSlot.Favourites
         KIND_MOST_USED -> SummonSlot.MostUsed
+        KIND_ALL_APPS -> SummonSlot.AllApps
         KIND_SHORTCUT -> toSummonShortcut()?.let(SummonSlot::Shortcut)
         KIND_COLLECTION ->
             optString(

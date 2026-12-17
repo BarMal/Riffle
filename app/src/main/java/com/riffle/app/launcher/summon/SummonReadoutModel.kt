@@ -22,16 +22,25 @@ internal enum class SummonReadoutHint {
     SLIDE_TO_KEEP,
     OPEN_FOLDER,
     SHOW_FAVOURITES,
+
+    // The reach-through ring's lines (see SummonReachReadout).
+    OPEN_OR_SLIDE,
+    RELEASE_TO_RUN,
+    RUN_OR_PUSH,
+    PUSH_TO_OPEN,
+    PUSH_TO_GO_BACK,
+    RELEASE_TO_EDIT,
+    PUSH_FOR_ALL,
+    IN_LEVEL,
 }
 
-/** Where the readout sits, and (above the fold) where the fold is, as a fraction of the height. */
+/** Where the readout sits. */
 internal data class SummonReadoutArea(
     val placement: SummonReadoutPlacement,
-    val foldTopFraction: Float? = null,
 )
 
-/** Where the readout sits: the top or bottom of one screen, the half away from the ring, or above the fold. */
-internal enum class SummonReadoutPlacement { TOP, BOTTOM, LEFT_HALF, RIGHT_HALF, ABOVE_FOLD }
+/** Where the readout sits: the top or bottom of one screen, or the half away from the ring. */
+internal enum class SummonReadoutPlacement { TOP, BOTTOM, LEFT_HALF, RIGHT_HALF }
 
 /** The card that says what the thumb is on: the entry, its newest notifications, and what letting go does. */
 internal data class SummonReadout(
@@ -77,8 +86,7 @@ private fun readoutHint(
 
 /**
  * Out of the thumb's way: on one screen at the top, or the bottom when the ring is held high enough to cover the top;
- * split side by side, the half the ring is not in; folded halfway, above the fold. [density] turns the fold's dp into
- * the ring's pixels.
+ * split side by side, the half the ring is not in. [density] turns the fold's dp into the ring's pixels.
  */
 internal fun summonReadoutPlacement(
     ringCentre: RingPoint,
@@ -93,7 +101,6 @@ internal fun summonReadoutPlacement(
             } else {
                 SummonReadoutPlacement.LEFT_HALF
             }
-        is SummonFold.Tabletop -> SummonReadoutPlacement.ABOVE_FOLD
         SummonFold.None ->
             if (ringCentre.y < height * HIGH_RING_FRACTION) {
                 SummonReadoutPlacement.BOTTOM

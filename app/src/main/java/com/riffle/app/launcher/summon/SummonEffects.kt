@@ -30,7 +30,7 @@ internal fun summonActionFor(
  * A swipe that began before the ring armed keeps Home's two most-used defaults: down for search, up for the Library.
  * Sideways swipes have no pages to turn here, so they do nothing.
  */
-private fun swipeAction(swipe: SummonEffect.PassedThrough): LauncherShellAction? {
+internal fun swipeAction(swipe: SummonEffect.PassedThrough): LauncherShellAction? {
     val dx = swipe.to.x - swipe.from.x
     val dy = swipe.to.y - swipe.from.y
     return when {

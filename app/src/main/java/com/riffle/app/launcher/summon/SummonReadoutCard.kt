@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -81,7 +82,7 @@ internal fun SummonReadoutCard(
             modifier =
                 Modifier
                     .align(area.placement.areaAlignment())
-                    .then(area.placement.areaSize(area.foldTopFraction))
+                    .then(area.placement.areaSize())
                     .padding(insets)
                     .padding(RiffleSpacing.l),
             contentAlignment = area.placement.cardAlignment(),
@@ -129,29 +130,27 @@ internal fun SummonReadoutCard(
     }
 }
 
-/** The part of the screen the readout may use: all of it, one half, or the part above the fold. */
+/** The part of the screen the readout may use: all of it, or one half. */
 private fun SummonReadoutPlacement.areaAlignment(): Alignment =
     when (this) {
         SummonReadoutPlacement.RIGHT_HALF -> AbsoluteAlignment.TopRight
-        SummonReadoutPlacement.LEFT_HALF, SummonReadoutPlacement.ABOVE_FOLD -> AbsoluteAlignment.TopLeft
+        SummonReadoutPlacement.LEFT_HALF -> AbsoluteAlignment.TopLeft
         SummonReadoutPlacement.TOP, SummonReadoutPlacement.BOTTOM -> Alignment.TopStart
     }
 
-private fun SummonReadoutPlacement.areaSize(foldTopFraction: Float?): Modifier =
+private fun SummonReadoutPlacement.areaSize(): Modifier =
     when (this) {
         SummonReadoutPlacement.LEFT_HALF, SummonReadoutPlacement.RIGHT_HALF ->
             Modifier.fillMaxHeight().fillMaxWidth(HALF)
-        SummonReadoutPlacement.ABOVE_FOLD -> Modifier.fillMaxWidth().fillMaxHeight(foldTopFraction ?: HALF)
         SummonReadoutPlacement.TOP, SummonReadoutPlacement.BOTTOM -> Modifier.fillMaxSize()
     }
 
-/** Where the card sits in its area: away from the thumb on one screen, centred in a half or above the fold. */
+/** Where the card sits in its area: away from the thumb on one screen, centred in a half. */
 private fun SummonReadoutPlacement.cardAlignment(): Alignment =
     when (this) {
         SummonReadoutPlacement.TOP, SummonReadoutPlacement.LEFT_HALF, SummonReadoutPlacement.RIGHT_HALF ->
             Alignment.TopCenter
         SummonReadoutPlacement.BOTTOM -> Alignment.BottomCenter
-        SummonReadoutPlacement.ABOVE_FOLD -> Alignment.Center
     }
 
 private const val HALF = 0.5f
@@ -174,7 +173,11 @@ private fun ReadoutHeader(
                     appIconLoader,
                     iconModifier.size(READOUT_ICON_SIZE),
                 )
-            else -> Box(iconModifier.size(READOUT_ICON_SIZE), Alignment.Center) { SlotGlyph(entry, appIconLoader) }
+            else ->
+                Box(iconModifier.size(READOUT_ICON_SIZE), Alignment.Center) {
+                    val glyph = summonReachGlyph(entry)
+                    if (glyph != null) Icon(glyph, contentDescription = null) else SlotGlyph(entry, appIconLoader)
+                }
         }
         Column {
             GlowText(entry.label, MaterialTheme.typography.titleLarge, light, summonReadoutGlow(TITLE_DISTANCE_DP))
@@ -242,14 +245,25 @@ private fun readoutLight(
         is SummonEntry.Folder, is SummonEntry.Glance -> Color.White
     }
 
-private fun SummonReadoutHint.label(): Int =
-    when (this) {
-        SummonReadoutHint.RELEASE_TO_OPEN -> R.string.summon_hint_release_to_open
-        SummonReadoutHint.OPEN_OR_ACTIONS -> R.string.summon_hint_open_or_actions
-        SummonReadoutHint.OPEN_OR_KEEP -> R.string.summon_card_hint_preview
-        SummonReadoutHint.RELEASE_TO_KEEP -> R.string.summon_card_hint_live
-        SummonReadoutHint.REST_TO_KEEP -> R.string.summon_hint_rest_to_keep
-        SummonReadoutHint.SLIDE_TO_KEEP -> R.string.summon_hint_slide_to_keep
-        SummonReadoutHint.OPEN_FOLDER -> R.string.summon_hint_folder
-        SummonReadoutHint.SHOW_FAVOURITES -> R.string.summon_hint_favourites
-    }
+/** The line each hint draws; a map so that adding a hint adds no branch. */
+private val HINT_LABELS: Map<SummonReadoutHint, Int> =
+    mapOf(
+        SummonReadoutHint.RELEASE_TO_OPEN to R.string.summon_hint_release_to_open,
+        SummonReadoutHint.OPEN_OR_ACTIONS to R.string.summon_hint_open_or_actions,
+        SummonReadoutHint.OPEN_OR_KEEP to R.string.summon_card_hint_preview,
+        SummonReadoutHint.RELEASE_TO_KEEP to R.string.summon_card_hint_live,
+        SummonReadoutHint.REST_TO_KEEP to R.string.summon_hint_rest_to_keep,
+        SummonReadoutHint.SLIDE_TO_KEEP to R.string.summon_hint_slide_to_keep,
+        SummonReadoutHint.OPEN_FOLDER to R.string.summon_hint_folder,
+        SummonReadoutHint.SHOW_FAVOURITES to R.string.summon_hint_favourites,
+        SummonReadoutHint.OPEN_OR_SLIDE to R.string.summon_reach_hint_open_or_slide,
+        SummonReadoutHint.RELEASE_TO_RUN to R.string.summon_reach_hint_release_to_run,
+        SummonReadoutHint.RUN_OR_PUSH to R.string.summon_reach_hint_run_or_push,
+        SummonReadoutHint.PUSH_TO_OPEN to R.string.summon_reach_hint_push_to_open,
+        SummonReadoutHint.PUSH_TO_GO_BACK to R.string.summon_reach_hint_push_to_go_back,
+        SummonReadoutHint.RELEASE_TO_EDIT to R.string.summon_reach_hint_release_to_edit,
+        SummonReadoutHint.PUSH_FOR_ALL to R.string.summon_reach_hint_push_for_all,
+        SummonReadoutHint.IN_LEVEL to R.string.summon_reach_hint_in_level,
+    )
+
+private fun SummonReadoutHint.label(): Int = HINT_LABELS.getValue(this)

@@ -164,8 +164,10 @@ internal class SummonRingModel private constructor(
                             )
                         }
                     is SummonSlot.Glance -> SummonEntry.Glance(slot.kind, glanceLabel(slot.kind))
-                    SummonSlot.MostUsed -> extras.mostUsed?.let { mostUsedEntry(it, ::appEntry) }
+                    SummonSlot.MostUsed -> mostUsedEntry(extras.mostUsed, ::appEntry)
                     is SummonSlot.Shortcut -> summonShortcutEntry(slot.shortcut, extras.shortcuts, installed)
+                    // All apps is drawn by the reach-through ring; this older ring skips it.
+                    SummonSlot.AllApps -> null
                     SummonSlot.Favourites ->
                         favouritesEntry(settings, favouritesLabel) {
                             appsOf(layout.dock.items.filterIsInstance<AppShortcutItem>())
@@ -215,15 +217,15 @@ private fun homeFolderEntry(
     appsOf: (List<AppShortcutItem>) -> List<SummonEntry.App>,
 ): SummonEntry.Folder = SummonEntry.Folder("home:${folder.id.value}", folder.label, appsOf(folder.items))
 
-/** Most used as a level of its apps; without usage access, an entry that asks for it. */
+/** Most used as a level of its apps; without usage access, an entry that asks for it; nothing when not offered. */
 private fun mostUsedEntry(
-    mostUsed: SummonMostUsed,
+    mostUsed: SummonMostUsed?,
     appEntry: (AppIdentity) -> SummonEntry.App?,
-): SummonEntry =
-    if (mostUsed.hasAccess) {
-        SummonEntry.Folder(MOST_USED_ID, mostUsed.label, mostUsed.apps.mapNotNull(appEntry))
-    } else {
-        SummonEntry.Action(null, mostUsed.label, LauncherShellAction.RequestUsageAccess)
+): SummonEntry? =
+    when {
+        mostUsed == null -> null
+        mostUsed.hasAccess -> SummonEntry.Folder(MOST_USED_ID, mostUsed.label, mostUsed.apps.mapNotNull(appEntry))
+        else -> SummonEntry.Action(null, mostUsed.label, LauncherShellAction.RequestUsageAccess)
     }
 
 /** Where an app's quick actions come from: its shortcuts, and App info when there is a label for it. */

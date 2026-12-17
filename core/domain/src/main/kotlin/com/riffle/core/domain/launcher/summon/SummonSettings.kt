@@ -39,6 +39,9 @@ sealed interface SummonSlot {
 
     /** A Riffle place, directions or a link: something letting go does rather than an app it opens. */
     data class Shortcut(val shortcut: SummonShortcut) : SummonSlot
+
+    /** The one position that reaches every installed app. */
+    data object AllApps : SummonSlot
 }
 
 /** What sits above the ring at rest, where Home's clock would be. */
@@ -105,6 +108,7 @@ enum class SummonDockMode {
  * the top; the ring shows the first [slotCount] of them. Slots past the count are kept so lowering and raising the
  * count is lossless.
  */
+@Suppress("TooManyFunctions") // The settings own every pure edit of themselves, each a line or two.
 data class SummonSettings(
     val slotCount: Int = DEFAULT_SUMMON_SLOT_COUNT,
     val slots: List<SummonSlot> = emptyList(),
@@ -120,7 +124,26 @@ data class SummonSettings(
     val dockMode: SummonDockMode = SummonDockMode.FLOATING,
     /** Whether a [SummonDockMode.DOCKED] Dock is showing; kept while floating so docking again restores it. */
     val dockShown: Boolean = true,
+    /** The eight fixed positions and the shelf; null means not migrated yet, see [ringPositions]. */
+    val positions: SummonPositions? = null,
+    /** How long a press is held and how far a push goes; [timings]' arm time follows it. */
+    val feel: SummonFeel = SummonFeel.DEFAULT,
+    val allAppsLayout: SummonAllAppsLayout = SummonAllAppsLayout.ALPHABET,
+    val categoryOrder: SummonCategoryOrder = SummonCategoryOrder.TITLE,
+    /** The top-level categories of All apps, in the user's order. */
+    val categoryRoots: List<SummonCollectionId> = emptyList(),
+    val usageRank: SummonUsageRank = SummonUsageRank.EMPTY,
+    val coachShown: Boolean = false,
+    /** The reach-through ring; false keeps the older dwell-based ring while the new one settles. */
+    val reach: Boolean = true,
 ) {
+    /** [positions], or the old ordered [slots] read as positions when not migrated yet. */
+    val ringPositions: SummonPositions get() = positions ?: SummonPositions.fromLegacy(slots, slotCount)
+
+    /** These settings with [p] as the ring, keeping [slots] and [slotCount] consistent for older readers. */
+    fun withPositions(p: SummonPositions): SummonSettings =
+        copy(positions = p, slots = p.toLegacySlots(), slotCount = MAX_SUMMON_SLOT_COUNT)
+
     val ringSlots: List<SummonSlot> get() = slots.take(slotCount)
 
     /** Whether the Dock itself stands at its edge under Summon. */
@@ -130,7 +153,36 @@ data class SummonSettings(
 
     /** These settings with a first ring built from [apps] when the user has none yet; otherwise unchanged. */
     fun seeded(apps: List<AppIdentity>): SummonSettings =
-        if (slots.isNotEmpty()) this else copy(slots = defaultSummonSlots(apps, slotCount))
+        when {
+            slots.isNotEmpty() -> this
+            positions != null -> this
+            else ->
+                withPositions(
+                    firstSummonRing(mostUsed = apps, favourites = emptyList())
+                        .placed(SUMMON_ALL_APPS_POSITION, SummonSlot.AllApps),
+                )
+        }
+
+    /** These settings with [feel] (kept within its ranges), and the arm time of [timings] following it. */
+    fun withFeel(feel: SummonFeel): SummonSettings {
+        val clamped = feel.clamped()
+        return copy(feel = clamped, timings = timings.copy(armMillis = clamped.armMillis))
+    }
+
+    fun withAllAppsLayout(layout: SummonAllAppsLayout): SummonSettings = copy(allAppsLayout = layout)
+
+    fun withCategoryOrder(order: SummonCategoryOrder): SummonSettings = copy(categoryOrder = order)
+
+    fun withCategoryRoots(roots: List<SummonCollectionId>): SummonSettings = copy(categoryRoots = roots.distinct())
+
+    fun withCoachShown(): SummonSettings = copy(coachShown = true)
+
+    /**
+     * These settings with the old ordered [slots] read as [positions], and All apps added if it is on neither the ring
+     * nor the shelf: at its own position when free, else the first empty one, else the shelf. Nothing is displaced.
+     */
+    fun migratedToPositions(): SummonSettings =
+        if (positions != null) this else withPositions(ringPositions.withAllApps())
 
     fun withIconSize(sizeDp: Int): SummonSettings = copy(iconSizeDp = sizeDp.coerceIn(SUMMON_ICON_SIZE_DP_RANGE))
 
@@ -174,4 +226,13 @@ fun defaultSummonSlots(
     val appSlots: List<SummonSlot> = apps.distinct().take(ring - 1).map(SummonSlot::App)
     val favouritesAt = (ring / 2).coerceAtMost(appSlots.size)
     return appSlots.toMutableList().apply { add(favouritesAt, SummonSlot.Favourites) }
+}
+
+private fun SummonPositions.withAllApps(): SummonPositions {
+    val at = if (positions[SUMMON_ALL_APPS_POSITION] == null) SUMMON_ALL_APPS_POSITION else firstEmpty()
+    return when {
+        contains(SummonSlot.AllApps) -> this
+        at >= 0 -> placed(at, SummonSlot.AllApps)
+        else -> copy(shelf = shelf + SummonSlot.AllApps)
+    }
 }

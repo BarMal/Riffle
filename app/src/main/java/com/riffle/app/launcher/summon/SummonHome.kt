@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -42,14 +40,12 @@ import com.riffle.app.launcher.LauncherHaptics
 import com.riffle.app.launcher.LauncherShellAction
 import com.riffle.app.launcher.LauncherWidgetRenderers
 import com.riffle.app.launcher.apps.AndroidRecentAppRepository
-import com.riffle.app.launcher.designsystem.RiffleSpacing
 import com.riffle.app.launcher.glance.labelRes
 import com.riffle.core.domain.launcher.LauncherShellState
 import com.riffle.core.domain.launcher.apps.AppPackageName
 import com.riffle.core.domain.launcher.cards.AdaptiveStageWindowLayout
 import com.riffle.core.domain.launcher.settings.EffectiveFeatures
 import com.riffle.core.domain.launcher.summon.RingBounds
-import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.SummonEvent
 import com.riffle.core.domain.launcher.summon.SummonGestureConfig
 import com.riffle.core.domain.launcher.summon.SummonKeepGesture
@@ -89,7 +85,8 @@ internal fun SummonHome(
     // Most used is read again each time the ring opens, so it follows what was just used.
     val ringOpen = remember { mutableStateOf(false) }
     val editing = rememberSaveable { mutableStateOf(false) }
-    val model = rememberSummonRingModel(state, rememberSummonMostUsed(state, ringOpen.value), features)
+    val extras = rememberSummonRingExtras(state, rememberSummonMostUsed(state, ringOpen.value), features)
+    val model = rememberSummonRingModel(state, extras)
     // A ring saved before collections may still hold Home folders: saving it copies them into collections, once.
     LaunchedEffect(settings.slots) {
         if (settings.slots.any { it is SummonSlot.Folder }) onAction(LauncherShellAction.SetSummonSettings(settings))
@@ -99,7 +96,7 @@ internal fun SummonHome(
         val density = LocalDensity.current
         val screen = SummonScreen(with(density) { maxHeight.toPx() }, summonFold(windowLayout), density.density)
         val config =
-            rememberSummonGestureConfig(maxWidth, maxHeight, insets, settings.timings, settings.keepGesture, screen)
+            rememberSummonGestureConfig(maxWidth, maxHeight, insets, settings.timings, settings.keepGesture)
         val latest = rememberUpdatedState(SummonInputs(haptics, onAction, model, config))
         val controller =
             remember {
@@ -111,12 +108,19 @@ internal fun SummonHome(
                 )
             }
 
-        DisposableEffect(controller) {
-            onDropTarget(SummonDropTarget(controller))
-            onDispose { onDropTarget(null) }
-        }
-
-        LaunchedEffect(controller.phase is SummonPhase.Open) { ringOpen.value = controller.phase is SummonPhase.Open }
+        val reach =
+            rememberSummonReach(
+                state = state,
+                extras = extras,
+                haptics = haptics,
+                onAction = onAction,
+                window = SummonReachWindow(maxWidth, maxHeight, insets),
+                openMenu = { controller.menuOpen = true },
+                openEditor = { editing.value = true },
+            )
+        SummonDropRegistration(controller, reach, onDropTarget)
+        val anyOpen = controller.phase is SummonPhase.Open || reach?.open == true
+        LaunchedEffect(anyOpen) { ringOpen.value = anyOpen }
 
         // Time-based steps (arming, previews, opening a folder, going back) wait for the reducer's next deadline.
         LaunchedEffect(controller.phase) {
@@ -125,7 +129,7 @@ internal fun SummonHome(
             controller.dispatch(SummonEvent.Tick(SystemClock.uptimeMillis()))
         }
 
-        val ringActions = rememberSummonAccessibilityActions(model, onAction) { controller.menuOpen = true }
+        val ringActions = rememberSummonHomeActions(reach, model, onAction) { controller.menuOpen = true }
         val description = stringResource(R.string.summon_surface_description)
         Box(
             modifier =
@@ -135,24 +139,22 @@ internal fun SummonHome(
                     .semantics {
                         contentDescription = description
                         customActions = ringActions
-                    }.summonInput(controller),
+                    }.then(summonInputModifier(controller, reach)),
         ) {
             val open = controller.phase as? SummonPhase.Open
-            val calm = open == null && !controller.menuOpen && controller.keptCard == null && !editing.value
+            val calm =
+                open == null && (reach?.headerShown ?: true) && !controller.menuOpen &&
+                    controller.keptCard == null && !editing.value
             AnimatedVisibility(visible = calm, enter = fadeIn(), exit = fadeOut()) {
-                SummonHeaderArea(
-                    header = settings.header,
-                    homeLayout = state.homeLayout,
-                    widgetViewFactory = widgetRenderers.viewFactory,
-                    onAction = onAction,
-                    modifier = Modifier.padding(insets).padding(RiffleSpacing.l),
-                )
+                SummonHomeHeader(state, widgetRenderers, onAction, reach, insets, screen)
             }
             if (open != null) {
                 SummonOpenRing(open, model, appIconLoader, state, controller, insets, screen)
             }
+            if (reach != null) SummonReachOverlay(reach, state, appIconLoader, insets, screen)
         }
-        SummonOverlays(state, model, features, appIconLoader, onAction, controller, editing)
+        reach?.let { SummonReachCoach(it, settings, state.launcherSettings.motion.reducedMotion, onAction) }
+        SummonOverlays(state, model, features, appIconLoader, onAction, controller, editing, reach)
     }
 }
 
@@ -167,6 +169,7 @@ private fun SummonOverlays(
     onAction: (LauncherShellAction) -> Unit,
     controller: SummonController,
     editing: MutableState<Boolean>,
+    reach: SummonReachSession?,
 ) {
     controller.keptCard?.let { card ->
         SummonKeptCard(
@@ -184,6 +187,7 @@ private fun SummonOverlays(
             onAction = onAction,
             onDismiss = { controller.menuOpen = false },
             onEditRing = { editing.value = true },
+            reach = reach?.model,
         )
     }
     if (editing.value) {
@@ -194,7 +198,11 @@ private fun SummonOverlays(
             appShortcuts = state.appShortcutsByApp,
             appIconLoader = appIconLoader,
             onAction = onAction,
-            onClose = { editing.value = false },
+            focus = reach?.controller?.editFocus,
+            onClose = {
+                editing.value = false
+                reach?.controller?.editFocus = null
+            },
         )
     }
 }
@@ -234,7 +242,6 @@ private fun SummonOpenRing(
             area =
                 SummonReadoutArea(
                     summonReadoutPlacement(open.layout.centre, screen.heightPx, screen.fold, screen.density),
-                    screen.foldTopFraction,
                 ),
             live = open.live || open.overReadout,
             showHint = state.launcherSettings.summon.showHints,
@@ -256,46 +263,23 @@ private class SummonInputs(
 @Composable
 private fun rememberSummonRingModel(
     state: LauncherShellState,
-    mostUsed: SummonMostUsed?,
-    features: EffectiveFeatures,
+    extras: SummonRingExtras,
 ): SummonRingModel {
     val context = LocalContext.current
     val favouritesLabel = stringResource(R.string.summon_favourites)
-    val appInfoLabel = stringResource(R.string.menu_app_info)
     val settings = state.launcherSettings.summon
-    val appLabels = remember(state.installedApps) { state.installedApps.associate { it.identity to it.label } }
-    return remember(
-        settings,
-        state.homeLayout,
-        state.installedApps,
-        state.notificationGroupsByApp,
-        state.appShortcutsByApp,
-        favouritesLabel,
-        appInfoLabel,
-        mostUsed,
-        features,
-    ) {
+    val homeLayout = state.homeLayout
+    val installed = state.installedApps
+    val groups = state.notificationGroupsByApp
+    return remember(settings, homeLayout, installed, groups, favouritesLabel, extras) {
         SummonRingModel.from(
             settings = settings,
-            layout = state.homeLayout,
-            installed = state.installedApps,
+            layout = homeLayout,
+            installed = installed,
             glanceLabel = { kind -> context.getString(kind.labelRes()) },
             favouritesLabel = favouritesLabel,
-            notifications = state.notificationGroupsByApp,
-            extras =
-                SummonRingExtras(
-                    actions = SummonAppActionSource(state.appShortcutsByApp, appInfoLabel),
-                    mostUsed = mostUsed,
-                    shortcuts =
-                        SummonShortcutSource(
-                            actions = features.summonLauncherActions(),
-                            appShortcuts = state.appShortcutsByApp,
-                            dockToggle =
-                                LauncherShellAction.SetSummonSettings(settings.withDockToggled()).takeIf {
-                                    settings.dockMode == SummonDockMode.DOCKED
-                                },
-                        ) { summonShortcutLabel(context, it, appLabels::get) },
-                ),
+            notifications = groups,
+            extras = extras,
         )
     }
 }
@@ -353,12 +337,11 @@ private fun rememberSummonGestureConfig(
     insets: PaddingValues,
     timings: SummonTimings,
     keep: SummonKeepGesture,
-    screen: SummonScreen,
 ): SummonGestureConfig {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val touchSlop = LocalViewConfiguration.current.touchSlop
-    return remember(width, height, insets, timings, keep, screen, density, layoutDirection, touchSlop) {
+    return remember(width, height, insets, timings, keep, density, layoutDirection, touchSlop) {
         with(density) {
             val half = SUMMON_SLOT_SIZE.toPx() / 2f
             SummonGestureConfig(
@@ -366,8 +349,7 @@ private fun rememberSummonGestureConfig(
                 bounds =
                     RingBounds(
                         left = insets.calculateLeftPadding(layoutDirection).toPx() + half,
-                        // Folded halfway, the fold is an edge: the ring stays on the lower half.
-                        top = maxOf(insets.calculateTopPadding().toPx(), screen.foldBottomPx ?: 0f) + half,
+                        top = insets.calculateTopPadding().toPx() + half,
                         right = width.toPx() - insets.calculateRightPadding(layoutDirection).toPx() - half,
                         bottom = height.toPx() - insets.calculateBottomPadding().toPx() - half,
                     ),
@@ -377,7 +359,6 @@ private fun rememberSummonGestureConfig(
                 pushThrough = PUSH_THROUGH.toPx(),
                 touchSlop = touchSlop,
                 keep = keep,
-                foldBottom = screen.foldBottomPx,
             )
         }
     }
@@ -399,7 +380,7 @@ private fun ringHint(
 
 /** TalkBack's route to everything the ring holds, plus the menu, without the gesture (AGENTS.md: a non-gesture way). */
 @Composable
-private fun rememberSummonAccessibilityActions(
+internal fun rememberSummonAccessibilityActions(
     model: SummonRingModel,
     onAction: (LauncherShellAction) -> Unit,
     openMenu: () -> Unit,

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summon_editor_title">Edit the ring</string>
+    <string name="summon_editor_hint">Drag an item onto another position to swap, or tap an item and then a position.</string>
+    <string name="summon_editor_hint_picked">Tap a position to put %1$s there, or tap the shelf to put it away.</string>
+    <string name="summon_editor_shelf">Shelf</string>
+    <string name="summon_editor_shelf_more"> · %1$d more</string>
+    <string name="summon_editor_item_at">%1$s, %2$s</string>
+    <string name="summon_editor_empty_at">Empty, %1$s</string>
+    <string name="summon_editor_shelf_item">%1$s, on the shelf</string>
+    <string name="summon_editor_action_remove">Remove</string>
+    <string name="summon_editor_action_edit">Edit</string>
+    <string name="summon_editor_action_edit_collection">Edit collection</string>
+    <string name="summon_editor_action_change_icon">Change icon</string>
+    <string name="summon_editor_swapped">Swapped %1$s</string>
+    <string name="summon_editor_placed">Placed %1$s</string>
+    <string name="summon_editor_removed">Removed %1$s</string>
+</resources>

@@ -1,11 +1,15 @@
 package com.riffle.app.screenshots
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.riffle.app.launcher.LauncherShellAction
+import com.riffle.app.launcher.summon.EditorTarget
 import com.riffle.app.launcher.summon.SummonRingEditor
+import com.riffle.app.launcher.summon.SummonRingEditorState
 import com.riffle.core.domain.launcher.apps.AppActivityName
 import com.riffle.core.domain.launcher.apps.AppIdentity
 import com.riffle.core.domain.launcher.apps.AppPackageName
@@ -18,11 +22,11 @@ import com.riffle.core.domain.launcher.home.LauncherPageId
 import com.riffle.core.domain.launcher.home.LauncherViewMode
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
-import com.riffle.core.domain.launcher.summon.SummonLauncherAction
+import com.riffle.core.domain.launcher.summon.SummonPositions
 import com.riffle.core.domain.launcher.summon.SummonSettings
-import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Editing the ring in place: removing an item saves the ring without it, collections open, apps open Change icon. */
+/** Editing the ring in place: items swap, move and go to the shelf by taps (drags do the same), and Undo steps back. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [ScreenshotDevices.SDK], qualifiers = ScreenshotDevices.COMPACT_PHONE)
@@ -40,40 +44,81 @@ class SummonRingEditorTest {
 
     private val actions = mutableListOf<LauncherShellAction>()
 
+    private fun savedPositions(): SummonPositions {
+        composeRule.waitForIdle()
+        return (actions.last() as LauncherShellAction.SetSummonSettings).settings.ringPositions
+    }
+
     @Test
-    fun removingAnItemSavesTheRingWithoutIt() {
+    fun removingAPickedItemPutsItOnTheShelf() {
         show()
+        composeRule.onNodeWithContentDescription("Mail, up").performClick()
         composeRule.onNodeWithContentDescription("Remove Mail").performClick()
-        assertEquals(
-            LauncherShellAction.SetSummonSettings(summon.copy(slots = listOf(SummonSlot.App(maps), travelSlot))),
-            actions.single(),
-        )
+        val saved = savedPositions()
+        assertNull(saved.positions[0])
+        assertEquals(listOf<SummonSlot>(SummonSlot.App(mail)), saved.shelf)
     }
 
     @Test
-    fun aCollectionOpensAndItsItemsCanBeRemoved() {
+    fun tappingAnItemThenAnEmptyPositionMovesIt() {
         show()
-        composeRule.onNodeWithText("Travel").performClick()
-        composeRule.onNodeWithText("Ring › Travel").assertExists()
-        composeRule.onNodeWithContentDescription("Remove Maps").performClick()
-        val saved = actions.single() as LauncherShellAction.SetSummonSettings
-        assertEquals(emptyList<SummonSlot>(), saved.settings.collections.single().items)
-        assertEquals(summon.slots, saved.settings.slots)
+        composeRule.onNodeWithContentDescription("Mail, up").performClick()
+        composeRule.onNodeWithContentDescription("Empty, down").performClick()
+        val saved = savedPositions()
+        assertNull(saved.positions[0])
+        assertEquals(SummonSlot.App(mail), saved.positions[4])
+        assertEquals(SummonSlot.App(maps), saved.positions[1])
     }
 
     @Test
-    fun tappingAnAppOpensItsChangeIconSheet() {
+    fun tappingAnItemThenAnotherSwapsThem() {
         show()
-        composeRule.onNodeWithText("Mail").performClick()
+        composeRule.onNodeWithContentDescription("Mail, up").performClick()
+        composeRule.onNodeWithContentDescription("Maps, up and right").performClick()
+        val saved = savedPositions()
+        assertEquals(SummonSlot.App(maps), saved.positions[0])
+        assertEquals(SummonSlot.App(mail), saved.positions[1])
+    }
+
+    @Test
+    fun undoPutsTheRingBack() {
+        show()
+        composeRule.onNodeWithContentDescription("Mail, up").performClick()
+        composeRule.onNodeWithContentDescription("Maps, up and right").performClick()
+        composeRule.onAllNodesWithText("Undo").onFirst().performClick()
+        assertEquals(summon.migratedToPositions().ringPositions, savedPositions())
+    }
+
+    /**
+     * Checked on the editor's state, not the screen: the add dialog holds a text field, and a text field in a dialog
+     * window never lets Compose go idle under Robolectric (see SummonShortcutDialogsTest).
+     */
+    @Test
+    fun tappingAnEmptyPositionWithNothingPickedAsksToAddThere() {
+        val state = SummonRingEditorState(summon.migratedToPositions().ringPositions, focus = null)
+        state.tap(EditorTarget.Ring(EMPTY_POSITION))
+        assertEquals(EMPTY_POSITION, state.adding)
+    }
+
+    @Test
+    fun aPickedAppOffersChangeIcon() {
+        show()
+        composeRule.onNodeWithContentDescription("Mail, up").performClick()
+        composeRule.onNodeWithText("Change icon").performClick()
         assertEquals(LauncherShellAction.OpenChangeIcon(mail, "Mail"), actions.single())
     }
 
     @Test
-    fun aShortcutShowsItsGlyphAndAPlaceIsNotOpened() {
-        show(summon.copy(slots = summon.slots + search))
-        composeRule.onNodeWithText("Search").performClick()
-        assertEquals(emptyList<LauncherShellAction>(), actions)
-        composeRule.onNodeWithContentDescription("Remove Search").assertExists()
+    fun aPickedCollectionOffersEditCollection() {
+        show()
+        composeRule.onNodeWithContentDescription("Travel, right").performClick()
+        composeRule.onNodeWithText("Edit collection").assertExists()
+    }
+
+    @Test
+    fun allAppsIsOnTheRingAndSpokenByName() {
+        show()
+        composeRule.onNodeWithContentDescription("All apps, down and left").assertExists()
     }
 
     @Test
@@ -83,13 +128,23 @@ class SummonRingEditorTest {
     }
 
     @Test
-    fun insideACollectionItsPathAndButtonsRead() {
+    fun anItemPickedUpReads() {
         show()
-        composeRule.onNodeWithText("Travel").performClick()
+        composeRule.onNodeWithContentDescription("Mail, up").performClick()
         composeRule.captureScreen()
     }
 
-    private fun show(settings: SummonSettings = summon) {
+    @Test
+    fun openedOnAPositionItShowsThatItemPicked() {
+        show(focus = 2)
+        composeRule.onNodeWithText("Edit collection").assertExists()
+        composeRule.captureScreen()
+    }
+
+    private fun show(
+        settings: SummonSettings = summon,
+        focus: Int? = null,
+    ) {
         composeRule.setContent {
             ScreenshotBackdrop {
                 SummonRingEditor(
@@ -100,19 +155,21 @@ class SummonRingEditorTest {
                     appIconLoader = SolidColorAppIconLoader(),
                     onAction = { actions += it },
                     onClose = {},
+                    focus = focus,
                 )
             }
         }
     }
 
     private companion object {
+        const val EMPTY_POSITION = 4
+
         fun app(name: String) = AppIdentity(AppPackageName("pkg.$name"), AppActivityName("pkg.$name.Main"))
 
         val mail = app("mail")
         val maps = app("maps")
         val travel = SummonCollectionId("travel")
         val travelSlot = SummonSlot.Collection(travel)
-        val search = SummonSlot.Shortcut(SummonShortcut.Launcher(SummonLauncherAction.SEARCH))
         val summon =
             SummonSettings(
                 slots = listOf(SummonSlot.App(mail), SummonSlot.App(maps), travelSlot),

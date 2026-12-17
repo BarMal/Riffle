@@ -15,18 +15,28 @@ enum class SettingKey(
 ) {
     SIMPLE_MODE(SettingsPage.HOME, R.string.setting_simple_mode, R.string.setting_simple_mode_keywords),
     SUMMON_MODE(SettingsPage.SUMMON, R.string.setting_summon_mode, R.string.setting_summon_mode_keywords),
-    SUMMON_SLOT_COUNT(
-        SettingsPage.SUMMON,
-        R.string.setting_summon_slot_count,
-        R.string.setting_summon_slot_count_keywords,
-    ),
     SUMMON_ICON_SIZE(
         SettingsPage.SUMMON,
         R.string.setting_summon_icon_size,
         R.string.setting_summon_icon_size_keywords,
     ),
-    SUMMON_SLOTS(SettingsPage.SUMMON, R.string.setting_summon_slots, R.string.setting_summon_slots_keywords),
-    SUMMON_ADD(SettingsPage.SUMMON, R.string.setting_summon_add, R.string.setting_summon_add_keywords),
+    SUMMON_EDIT_RING(
+        SettingsPage.SUMMON,
+        R.string.setting_summon_edit_ring,
+        R.string.setting_summon_edit_ring_keywords,
+    ),
+    SUMMON_REACH(SettingsPage.SUMMON, R.string.setting_summon_reach, R.string.setting_summon_reach_keywords),
+    SUMMON_ALL_APPS(
+        SettingsPage.SUMMON,
+        R.string.setting_summon_all_apps,
+        R.string.setting_summon_all_apps_keywords,
+    ),
+    SUMMON_FEEL(SettingsPage.SUMMON, R.string.setting_summon_feel, R.string.setting_summon_feel_keywords),
+    SUMMON_PUSH_THROUGH(
+        SettingsPage.SUMMON,
+        R.string.setting_summon_push_through,
+        R.string.setting_summon_push_through_keywords,
+    ),
     SUMMON_HEADER(SettingsPage.SUMMON, R.string.setting_summon_header, R.string.setting_summon_header_keywords),
     SUMMON_KEEP(SettingsPage.SUMMON, R.string.setting_summon_keep, R.string.setting_summon_keep_keywords),
     SUMMON_COLLECTIONS(
