@@ -240,22 +240,25 @@ private fun readoutLight(
         is SummonEntry.Folder, is SummonEntry.Glance -> Color.White
     }
 
-private fun SummonReadoutHint.label(): Int =
-    when (this) {
-        SummonReadoutHint.RELEASE_TO_OPEN -> R.string.summon_hint_release_to_open
-        SummonReadoutHint.OPEN_OR_ACTIONS -> R.string.summon_hint_open_or_actions
-        SummonReadoutHint.OPEN_OR_KEEP -> R.string.summon_card_hint_preview
-        SummonReadoutHint.RELEASE_TO_KEEP -> R.string.summon_card_hint_live
-        SummonReadoutHint.REST_TO_KEEP -> R.string.summon_hint_rest_to_keep
-        SummonReadoutHint.SLIDE_TO_KEEP -> R.string.summon_hint_slide_to_keep
-        SummonReadoutHint.OPEN_FOLDER -> R.string.summon_hint_folder
-        SummonReadoutHint.SHOW_FAVOURITES -> R.string.summon_hint_favourites
-        SummonReadoutHint.OPEN_OR_SLIDE -> R.string.summon_reach_hint_open_or_slide
-        SummonReadoutHint.RELEASE_TO_RUN -> R.string.summon_reach_hint_release_to_run
-        SummonReadoutHint.RUN_OR_PUSH -> R.string.summon_reach_hint_run_or_push
-        SummonReadoutHint.PUSH_TO_OPEN -> R.string.summon_reach_hint_push_to_open
-        SummonReadoutHint.PUSH_TO_GO_BACK -> R.string.summon_reach_hint_push_to_go_back
-        SummonReadoutHint.RELEASE_TO_EDIT -> R.string.summon_reach_hint_release_to_edit
-        SummonReadoutHint.PUSH_FOR_ALL -> R.string.summon_reach_hint_push_for_all
-        SummonReadoutHint.IN_LEVEL -> R.string.summon_reach_hint_in_level
-    }
+/** The line each hint draws; a map so that adding a hint adds no branch. */
+private val HINT_LABELS: Map<SummonReadoutHint, Int> =
+    mapOf(
+        SummonReadoutHint.RELEASE_TO_OPEN to R.string.summon_hint_release_to_open,
+        SummonReadoutHint.OPEN_OR_ACTIONS to R.string.summon_hint_open_or_actions,
+        SummonReadoutHint.OPEN_OR_KEEP to R.string.summon_card_hint_preview,
+        SummonReadoutHint.RELEASE_TO_KEEP to R.string.summon_card_hint_live,
+        SummonReadoutHint.REST_TO_KEEP to R.string.summon_hint_rest_to_keep,
+        SummonReadoutHint.SLIDE_TO_KEEP to R.string.summon_hint_slide_to_keep,
+        SummonReadoutHint.OPEN_FOLDER to R.string.summon_hint_folder,
+        SummonReadoutHint.SHOW_FAVOURITES to R.string.summon_hint_favourites,
+        SummonReadoutHint.OPEN_OR_SLIDE to R.string.summon_reach_hint_open_or_slide,
+        SummonReadoutHint.RELEASE_TO_RUN to R.string.summon_reach_hint_release_to_run,
+        SummonReadoutHint.RUN_OR_PUSH to R.string.summon_reach_hint_run_or_push,
+        SummonReadoutHint.PUSH_TO_OPEN to R.string.summon_reach_hint_push_to_open,
+        SummonReadoutHint.PUSH_TO_GO_BACK to R.string.summon_reach_hint_push_to_go_back,
+        SummonReadoutHint.RELEASE_TO_EDIT to R.string.summon_reach_hint_release_to_edit,
+        SummonReadoutHint.PUSH_FOR_ALL to R.string.summon_reach_hint_push_for_all,
+        SummonReadoutHint.IN_LEVEL to R.string.summon_reach_hint_in_level,
+    )
+
+private fun SummonReadoutHint.label(): Int = HINT_LABELS.getValue(this)

@@ -32,14 +32,11 @@ internal class SummonReachModel(
         get() = tops.mapNotNull { it?.entry as? SummonEntry.App }
 
     private fun reachAt(path: List<Int>): ReachEntry? {
-        if (path.lastOrNull() == SummonReachLevels.MORE_STEP) return null
-        var level: List<ReachEntry?> = tops
-        var found: ReachEntry? = null
-        for (step in path.filter { it != SummonReachLevels.MORE_STEP }) {
-            found = level.getOrNull(step) ?: return null
-            level = found.children
-        }
-        return found
+        val steps = path.filter { it != SummonReachLevels.MORE_STEP }
+        val start: List<ReachEntry?>? = tops
+        val parent = steps.dropLast(1).fold(start) { level, step -> level?.getOrNull(step)?.children }
+        val onMore = path.lastOrNull() == SummonReachLevels.MORE_STEP
+        return if (onMore) null else steps.lastOrNull()?.let { parent?.getOrNull(it) }
     }
 }
 
