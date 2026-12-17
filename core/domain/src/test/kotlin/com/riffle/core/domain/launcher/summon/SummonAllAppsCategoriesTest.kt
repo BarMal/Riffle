@@ -22,7 +22,9 @@ class SummonAllAppsCategoriesTest {
         roots: List<String>,
         order: SummonCategoryOrder = SummonCategoryOrder.TITLE,
         rank: Map<String, Int> = emptyMap(),
-    ) = categoryTree(apps.map(::testEntry), collections, roots.map(::id), order) { rank[it.packageName.value.removePrefix("pkg.")] ?: 0 }
+    ) = categoryTree(apps.map(::testEntry), collections, roots.map(::id), order) {
+        rank[it.packageName.value.removePrefix("pkg.")] ?: 0
+    }
 
     private fun labels(nodes: List<SummonAppNode>) = nodes.map { it.label }
 
@@ -31,7 +33,11 @@ class SummonAllAppsCategoriesTest {
         val result =
             tree(
                 apps = listOf("Mail", "Chat", "Maps", "Solo"),
-                collections = listOf(collection("Social", slot("Chat"), nest("Work")), collection("Work", slot("Mail"))),
+                collections =
+                    listOf(
+                        collection("Social", slot("Chat"), nest("Work")),
+                        collection("Work", slot("Mail")),
+                    ),
                 roots = listOf("Social"),
             )
         assertEquals(listOf("Social", "Other"), labels(result))
@@ -46,7 +52,11 @@ class SummonAllAppsCategoriesTest {
         val result =
             tree(
                 apps = listOf("A"),
-                collections = listOf(collection("X", slot("A"), nest("Y"), slot("Gone"), SummonSlot.Favourites), collection("Y", nest("X"))),
+                collections =
+                    listOf(
+                        collection("X", slot("A"), nest("Y"), slot("Gone"), SummonSlot.Favourites),
+                        collection("Y", nest("X")),
+                    ),
                 roots = listOf("X"),
             )
         val x = result.single() as SummonAppNode.Group
@@ -65,7 +75,11 @@ class SummonAllAppsCategoriesTest {
         val result =
             tree(
                 apps = listOf("Zed", "Éa", "Mid"),
-                collections = listOf(collection("X", slot("Zed"), slot("Éa"), nest("Inner")), collection("Inner", slot("Mid"))),
+                collections =
+                    listOf(
+                        collection("X", slot("Zed"), slot("Éa"), nest("Inner")),
+                        collection("Inner", slot("Mid")),
+                    ),
                 roots = listOf("X"),
             )
         assertEquals(listOf("Éa", "Inner", "Zed"), labels((result.single() as SummonAppNode.Group).children))
@@ -76,7 +90,11 @@ class SummonAllAppsCategoriesTest {
         val result =
             tree(
                 apps = listOf("A", "B", "C", "D"),
-                collections = listOf(collection("X", slot("A"), slot("B"), nest("G")), collection("G", slot("C"), slot("D"))),
+                collections =
+                    listOf(
+                        collection("X", slot("A"), slot("B"), nest("G")),
+                        collection("G", slot("C"), slot("D")),
+                    ),
                 roots = listOf("X"),
                 order = SummonCategoryOrder.MOST_USED,
                 rank = mapOf("A" to 5, "B" to 1, "C" to 4, "D" to 3),
@@ -89,7 +107,8 @@ class SummonAllAppsCategoriesTest {
         val collections = listOf(collection("Low", slot("A")), collection("High", slot("B")))
         val byTitle = tree(listOf("A", "B"), collections, listOf("Low", "High"))
         assertEquals(listOf("High", "Low"), labels(byTitle))
-        val byUse = tree(listOf("A", "B"), collections, listOf("Low", "High"), SummonCategoryOrder.MOST_USED, mapOf("A" to 9))
+        val used = mapOf("A" to 9)
+        val byUse = tree(listOf("A", "B"), collections, listOf("Low", "High"), SummonCategoryOrder.MOST_USED, used)
         assertEquals(listOf("Low", "High"), labels(byUse))
     }
 
@@ -97,9 +116,16 @@ class SummonAllAppsCategoriesTest {
     fun moreComesAfterSorting() {
         val names = (1..9).map { "App$it" }
         val result =
-            tree(names, listOf(collection("X", *names.map(::slot).toTypedArray())), listOf("X"), SummonCategoryOrder.MOST_USED, names.associateWith { it.last().digitToInt() })
+            tree(
+                apps = names,
+                collections = listOf(collection("X", *names.map(::slot).toTypedArray())),
+                roots = listOf("X"),
+                order = SummonCategoryOrder.MOST_USED,
+                rank = names.associateWith { it.last().digitToInt() },
+            )
         val children = (result.single() as SummonAppNode.Group).children
-        assertEquals(listOf("App9", "App8", "App7", "App6", "App5", "App4", "More"), labels(children).let { it.take(6) + it.last() })
+        val shown = labels(children).let { it.take(6) + it.last() }
+        assertEquals(listOf("App9", "App8", "App7", "App6", "App5", "App4", "More"), shown)
         assertEquals(7, children.size)
         assertEquals(listOf("App3", "App2", "App1"), labels((children.last() as SummonAppNode.Group).children))
     }
@@ -115,7 +141,8 @@ class SummonAllAppsCategoriesTest {
     @Test
     fun categoriesWithoutRootsFallBackToTheAlphabet() {
         val apps = listOf(testEntry("Camera"))
-        val result = allAppsTree(SummonAllAppsLayout.CATEGORIES, apps, emptyList(), emptyList(), SummonCategoryOrder.TITLE) { 0 }
+        val order = SummonCategoryOrder.TITLE
+        val result = allAppsTree(SummonAllAppsLayout.CATEGORIES, apps, emptyList(), emptyList(), order) { 0 }
         assertEquals(alphabetTree(apps), result)
     }
 
@@ -123,7 +150,8 @@ class SummonAllAppsCategoriesTest {
     fun alphabetLayoutIgnoresCategories() {
         val apps = listOf(testEntry("Camera"))
         val c = listOf(collection("X", slot("Camera")))
-        val result = allAppsTree(SummonAllAppsLayout.ALPHABET, apps, c, listOf(id("X")), SummonCategoryOrder.TITLE) { 0 }
+        val order = SummonCategoryOrder.TITLE
+        val result = allAppsTree(SummonAllAppsLayout.ALPHABET, apps, c, listOf(id("X")), order) { 0 }
         assertEquals(alphabetTree(apps), result)
     }
 }

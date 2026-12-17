@@ -19,7 +19,8 @@ fun categoryTree(
     val top = roots.mapNotNull { builder.category(it, emptySet()) }
     val placed = top.flatMap { it.leaves() }.map { it.identity }.toSet()
     val other = apps.filter { it.identity !in placed }.map { SummonAppNode.App(it.identity, it.label) }
-    val otherGroup = if (other.isEmpty()) emptyList() else listOf(SummonAppNode.Group(OTHER_LABEL, builder.level(other)))
+    val others = SummonAppNode.Group(OTHER_LABEL, builder.level(other))
+    val otherGroup = if (other.isEmpty()) emptyList() else listOf(others)
     return pagedLevel(builder.sorted(top) + otherGroup)
 }
 
