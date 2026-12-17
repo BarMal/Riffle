@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,7 +30,7 @@ internal fun EditorGlyph(
         slot is SummonSlot.App -> LauncherAppIcon(slot.identity, name, appIconLoader, icon)
         shortcutApp != null -> LauncherAppIcon(shortcutApp, name, appIconLoader, icon)
         slot is SummonSlot.Shortcut -> GlyphDisc { Icon(slot.shortcut.glyph(), contentDescription = null) }
-        slot == SummonSlot.AllApps -> GlyphDisc { Icon(Icons.Filled.Apps, contentDescription = null) }
+        slot == SummonSlot.AllApps -> GlyphDisc { Icon(Icons.Filled.Menu, contentDescription = null) }
         else -> GlyphDisc { Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium) }
     }
 }

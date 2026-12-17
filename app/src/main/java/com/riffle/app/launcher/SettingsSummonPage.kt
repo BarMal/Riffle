@@ -1,8 +1,13 @@
 package com.riffle.app.launcher
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -222,4 +227,28 @@ private fun headerLabel(
         is SummonHeader.HomeWidget ->
             stringResource(R.string.settings_summon_header_home_widget, choice?.widgetLabel ?: header.itemId.value)
     }
+}
+
+@Composable
+private fun SummonHeaderDialog(
+    layout: HomeLayout,
+    onChoose: (SummonHeader) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val choices = summonHeaderChoices(layout)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(SettingKey.SUMMON_HEADER.label()) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = PICKER_MAX_HEIGHT)) {
+                items(choices) { choice ->
+                    TextButton(onClick = {
+                        onChoose(choice.header)
+                        onDismiss()
+                    }) { Text(headerLabel(choice.header, layout)) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_done)) } },
+    )
 }
