@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summon_picker_search">Search apps and items</string>
+    <string name="summon_picker_clear">Clear search</string>
+    <string name="summon_picker_no_matches">Nothing matches \"%1$s\".</string>
+    <string name="summon_picker_section_apps">Apps</string>
+    <string name="summon_picker_section_riffle">Riffle</string>
+    <string name="summon_picker_section_glances">Glances</string>
+    <string name="summon_picker_section_collections">Collections</string>
+    <string name="summon_picker_section_shortcuts">Shortcuts</string>
+    <string name="summon_picker_add_label">Add %1$s</string>
+</resources>
