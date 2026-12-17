@@ -120,7 +120,16 @@ data class SummonSettings(
     val dockMode: SummonDockMode = SummonDockMode.FLOATING,
     /** Whether a [SummonDockMode.DOCKED] Dock is showing; kept while floating so docking again restores it. */
     val dockShown: Boolean = true,
+    /** The eight fixed positions and the shelf; null means not migrated yet, see [ringPositions]. */
+    val positions: SummonPositions? = null,
 ) {
+    /** [positions], or the old ordered [slots] read as positions when not migrated yet. */
+    val ringPositions: SummonPositions get() = positions ?: SummonPositions.fromLegacy(slots, slotCount)
+
+    /** These settings with [p] as the ring, keeping [slots] and [slotCount] consistent for older readers. */
+    fun withPositions(p: SummonPositions): SummonSettings =
+        copy(positions = p, slots = p.toLegacySlots(), slotCount = MAX_SUMMON_SLOT_COUNT)
+
     val ringSlots: List<SummonSlot> get() = slots.take(slotCount)
 
     /** Whether the Dock itself stands at its edge under Summon. */
