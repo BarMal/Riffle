@@ -2,6 +2,7 @@ package com.riffle.app.launcher.summon
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.riffle.app.R
@@ -10,6 +11,9 @@ import com.riffle.core.domain.launcher.LauncherShellState
 import com.riffle.core.domain.launcher.summon.SummonReachCard
 import com.riffle.core.domain.launcher.summon.SummonReachCards
 import com.riffle.core.domain.launcher.summon.SummonReachPhase
+
+/** The gap kept between the outer ring's chips and the card: half a slot and a little air. */
+private val CARD_CLEARANCE = 36.dp
 
 /**
  * Whether Home's header stays: while the ring is closed, while it is open at the top with nothing aimed (the card
@@ -57,11 +61,19 @@ internal fun SummonReachOverlay(
         SummonReachHintLabel(hint, open.layout.centre, open.layout.radius)
     }
     val placement = summonReadoutPlacement(open.layout.centre, screen.heightPx, screen.fold, screen.density)
+    // On one screen the card sits beside the ring, clear of its outer ring; split side by side it keeps its half.
+    val reach = session.config.outerRadius + with(LocalDensity.current) { CARD_CLEARANCE.toPx() }
+    val anchor =
+        if (screen.fold == SummonFold.None) {
+            summonReadoutAnchor(open.layout.centre, reach, screen.heightPx)
+        } else {
+            null
+        }
     val readout = summonReachReadout(card, open.path, session.model, words).takeIf { !dropping }
     readout?.let {
         SummonReadoutCard(
             readout = it,
-            area = SummonReadoutArea(placement),
+            area = SummonReadoutArea(placement, anchor),
             live = false,
             showHint = settings.showHints,
             appIconLoader = appIconLoader,

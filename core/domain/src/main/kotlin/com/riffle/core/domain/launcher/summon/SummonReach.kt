@@ -53,6 +53,9 @@ sealed interface SummonReachPhase {
      * is where the eight positions are drawn (clamped into the screen). [path] is the child indices entered from the
      * top and [entryPositions] the ring position each was entered through. [aim] is the ring position pointed at; with
      * [outer] the finger is out on the outer ring, the aim is locked, and [chip] is the offset (-2..2) under it.
+     * [centres] holds the centre of each level above this one, so going Back puts the ring back where that level was
+     * and the thumb ends where it started. [armed] is false after a Back that left the finger far from that centre:
+     * nothing is pushed through until the finger has come back in.
      */
     data class Open(
         val centre: RingPoint,
@@ -64,6 +67,8 @@ sealed interface SummonReachPhase {
         val outer: Boolean = false,
         val chip: Int? = null,
         val leftCentre: Boolean = false,
+        val centres: List<RingPoint> = emptyList(),
+        val armed: Boolean = true,
     ) : SummonReachPhase
 }
 

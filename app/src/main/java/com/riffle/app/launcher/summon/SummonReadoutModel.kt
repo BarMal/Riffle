@@ -9,6 +9,9 @@ import kotlin.math.pow
 
 private const val READOUT_NOTIFICATIONS = 3
 private const val HIGH_RING_FRACTION = 0.45f
+
+/** The share of the screen that must lie above the ring for the card to sit there. */
+private const val ROOM_ABOVE_FRACTION = 0.3f
 private const val GLOW_REACH_DP = 380f
 private const val GLOW_FALLOFF = 1.3
 
@@ -37,6 +40,17 @@ internal enum class SummonReadoutHint {
 /** Where the readout sits. */
 internal data class SummonReadoutArea(
     val placement: SummonReadoutPlacement,
+    /** Beside the ring instead, when set: the reach-through ring's card, on one screen. */
+    val anchor: SummonReadoutAnchor? = null,
+)
+
+/**
+ * The card beside the ring, where the eye already is: its bottom edge at [edge] (pixels from the top of the screen)
+ * when [above], else its top edge there.
+ */
+internal data class SummonReadoutAnchor(
+    val above: Boolean,
+    val edge: Float,
 )
 
 /** Where the readout sits: the top or bottom of one screen, or the half away from the ring. */
@@ -108,6 +122,23 @@ internal fun summonReadoutPlacement(
                 SummonReadoutPlacement.TOP
             }
     }
+
+/**
+ * Where the reach-through ring's card goes on a screen [height] tall: just above the ring, [reach] from its centre, so
+ * the thumb never covers it; just below only when the ring is held too high to leave room above.
+ */
+internal fun summonReadoutAnchor(
+    ringCentre: RingPoint,
+    reach: Float,
+    height: Float,
+): SummonReadoutAnchor {
+    val top = ringCentre.y - reach
+    return if (top >= height * ROOM_ABOVE_FRACTION) {
+        SummonReadoutAnchor(above = true, edge = top)
+    } else {
+        SummonReadoutAnchor(above = false, edge = ringCentre.y + reach)
+    }
+}
 
 /** How strongly something in the readout glows, 0..1, by its distance from the lit stretch of rim beside the icon. */
 internal fun summonReadoutGlow(distanceDp: Float): Float =

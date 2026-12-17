@@ -94,3 +94,20 @@ internal fun dockSlotContentMainAxisDp(
     }
     return (slotCount * metrics.iconSizeDp) + ((slotCount - 1) * metrics.itemSpacingDp)
 }
+
+/**
+ * Whether [count] tiles (and the divider, when there is one) are longer than the section. Tiles that fit are not a
+ * scroller: rounded to whole pixels they can come out a pixel or two longer than the section's dp, which would
+ * otherwise be enough to make a section that fits drag and bounce.
+ */
+internal fun dockDynamicOverflows(
+    count: Int,
+    tileDp: Int,
+    spacingDp: Int,
+    divider: Boolean,
+    mainAxisDp: Int,
+): Boolean {
+    val gapDp = spacingDp.coerceAtLeast(0)
+    val dividerDp = if (divider) DOCK_SECTION_DIVIDER_MAIN_AXIS_DP + gapDp else 0
+    return count * tileDp + (count - 1).coerceAtLeast(0) * gapDp + dividerDp > mainAxisDp
+}

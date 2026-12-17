@@ -1,6 +1,5 @@
 package com.riffle.app.launcher.summon
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,12 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -40,18 +33,17 @@ import com.riffle.app.launcher.LauncherAppIcon
 import com.riffle.app.launcher.LauncherShellAction
 import com.riffle.app.launcher.designsystem.RiffleSpacing
 import com.riffle.app.launcher.rememberAppIconColor
-import com.riffle.app.launcher.rememberAppIconPipeline
-import com.riffle.app.launcher.rememberPackIcon
+import com.riffle.core.domain.launcher.apps.AppIdentity
 import com.riffle.core.domain.launcher.designsystem.GlassWeight
-import com.riffle.core.domain.launcher.glance.GlanceWidgetKind
 import com.riffle.core.domain.launcher.summon.RingLayout
 import com.riffle.core.domain.launcher.summon.RingPoint
 import com.riffle.core.domain.launcher.summon.SummonPhase
 import kotlin.math.roundToInt
 
 internal val SUMMON_SLOT_SIZE: Dp = 56.dp
-private val SLOT_ICON_SIZE: Dp = 36.dp
-private val FOLDER_ICON_SIZE: Dp = 18.dp
+
+/** A glyph's share of its disc: 36 dp in the 56 dp disc the ring began with. */
+private const val GLYPH_FRACTION = 36f / 56f
 private val MIN_FAVOURITE_ICON_SIZE: Dp = 24.dp
 private val FAVOURITES_ROW_GAP: Dp = RiffleSpacing.m
 private val FAVOURITES_ROW_PADDING: Dp = RiffleSpacing.m
@@ -123,104 +115,43 @@ internal fun SummonSlot(
             scaleX = state.scale
             scaleY = state.scale
         }
-    when (entry) {
-        // An app is its own light: the icon alone, glowing in its colour, with nothing drawn round it.
-        is SummonEntry.App -> {
-            val glow = summonGlowColor(rememberAppIconColor(entry.identity, appIconLoader))
-            Box(modifier.size(SUMMON_SLOT_SIZE).then(focus), contentAlignment = Alignment.Center) {
-                LauncherAppIcon(
-                    entry.identity,
-                    entry.label,
-                    appIconLoader,
-                    Modifier.size(look.iconSize).summonGlow(glow) { state.glow },
-                )
-            }
+    val bare = entry.bareIcon()
+    if (bare != null) {
+        // An app's own icon is its own light: the icon alone, glowing in its colour, with nothing drawn round it.
+        val glow = summonGlowColor(rememberAppIconColor(bare, appIconLoader))
+        Box(modifier.size(SUMMON_SLOT_SIZE).then(focus), contentAlignment = Alignment.Center) {
+            LauncherAppIcon(
+                bare,
+                entry.label,
+                appIconLoader,
+                Modifier.size(look.iconSize).summonGlow(glow) { state.glow },
+            )
         }
-        // Glyphs (folders, glances, Favourites) keep a glass disc: a bare glyph would vanish on a light wallpaper.
-        else -> {
-            val glow = if (entry is SummonEntry.Favourites) FAVOURITES_STAR else Color.White
+    } else {
+        // Glyphs (folders, All apps, glances, Favourites) keep a glass disc the size of the icons beside them: a bare
+        // glyph would vanish on a light wallpaper.
+        val glow = if (entry is SummonEntry.Favourites) FAVOURITES_STAR else Color.White
+        Box(modifier.size(SUMMON_SLOT_SIZE).then(focus), contentAlignment = Alignment.Center) {
             GlassSurface(
-                modifier = modifier.size(SUMMON_SLOT_SIZE).then(focus).summonGlow(glow) { state.glow },
+                modifier = Modifier.size(look.iconSize).summonGlow(glow) { state.glow },
                 weight = if (aimed) GlassWeight.Regular else GlassWeight.Thin,
                 shape = CircleShape,
                 edgeTint = if (aimed) glow else Color.Unspecified,
             ) {
-                Box(Modifier.size(SUMMON_SLOT_SIZE), contentAlignment = Alignment.Center) {
-                    SlotGlyph(entry, appIconLoader)
+                Box(Modifier.size(look.iconSize), contentAlignment = Alignment.Center) {
+                    SlotGlyph(entry, appIconLoader, look.iconSize * GLYPH_FRACTION)
                 }
             }
         }
     }
 }
 
-@Composable
-internal fun SlotGlyph(
-    entry: SummonEntry,
-    appIconLoader: AppIconLoader,
-) {
-    when (entry) {
-        is SummonEntry.App ->
-            LauncherAppIcon(entry.identity, entry.label, appIconLoader, Modifier.size(SLOT_ICON_SIZE))
-        is SummonEntry.Folder -> FolderGlyph(entry, appIconLoader)
-        // App info's own glyph, an app's icon for its shortcuts, and a lock for a request (Most used's usage access).
-        is SummonEntry.Action -> {
-            val app = entry.app
-            val second = entry.secondApp
-            if (app != null && second != null) {
-                PairGlyph(app, second, entry.label, appIconLoader, SLOT_ICON_SIZE)
-            } else if (app != null && entry.action !is LauncherShellAction.OpenAppInfo) {
-                LauncherAppIcon(app, entry.label, appIconLoader, Modifier.size(SLOT_ICON_SIZE))
-            } else {
-                Icon(entry.action.summonGlyph(), contentDescription = null)
-            }
-        }
-        is SummonEntry.Glance -> Icon(entry.kind.glyph(), contentDescription = null)
-        is SummonEntry.Favourites ->
-            Icon(
-                Icons.Filled.Star,
-                contentDescription = null,
-                tint = FAVOURITES_STAR,
-            )
-    }
-}
-
-private const val FOLDER_PREVIEW_COUNT = 4
-private const val FOLDER_PACK_ICON_PX = 144
-
-/**
- * A collection's icon-pack icon when it has one; else its first apps in a 2×2, or its initial when it holds only
- * collections or glances.
- */
-@Composable
-private fun FolderGlyph(
-    folder: SummonEntry.Folder,
-    appIconLoader: AppIconLoader,
-) {
-    val icon = folder.icon?.let { rememberPackIcon(rememberAppIconPipeline(), it, FOLDER_PACK_ICON_PX) }
-    if (icon != null) {
-        Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(SLOT_ICON_SIZE))
-        return
-    }
-    if (folder.apps.isEmpty()) {
-        Text(folder.label.take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
-        return
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        folder.apps.take(FOLDER_PREVIEW_COUNT).chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                row.forEach { app ->
-                    LauncherAppIcon(app.identity, app.label, appIconLoader, Modifier.size(FOLDER_ICON_SIZE))
-                }
-            }
-        }
-    }
-}
-
-private fun GlanceWidgetKind.glyph(): ImageVector =
+/** The app whose icon stands for this on its own, with no disc round it: an app, or one app's shortcut. */
+private fun SummonEntry.bareIcon(): AppIdentity? =
     when (this) {
-        GlanceWidgetKind.NOW_PLAYING -> Icons.Filled.PlayArrow
-        GlanceWidgetKind.NEXT_EVENT -> Icons.Filled.DateRange
-        GlanceWidgetKind.TOP_STORY -> Icons.AutoMirrored.Filled.List
+        is SummonEntry.App -> identity
+        is SummonEntry.Action -> app.takeIf { secondApp == null && action !is LauncherShellAction.OpenAppInfo }
+        else -> null
     }
 
 /** The name of what is aimed at, centred above the ring; below it when the ring sits too high for room above. */

@@ -87,6 +87,7 @@ private fun ReachSlot(
             ReachGlyph(
                 aimed = aimed,
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
+                size = look.iconSize,
                 description = stringResource(R.string.summon_reach_back_description, direction),
                 modifier = place,
             )
@@ -96,6 +97,7 @@ private fun ReachSlot(
                 ReachGlyph(
                     aimed = aimed,
                     icon = Icons.Filled.MoreVert,
+                    size = look.iconSize,
                     description = stringResource(R.string.summon_reach_item_description, more, direction),
                     modifier = place,
                 )
@@ -116,21 +118,27 @@ private fun ReachGhost(place: Modifier) {
     }
 }
 
-/** A glass disc with an icon: Back and More, which have no entry to draw. */
+/** A glass disc with an icon, the size of the icons beside it: Back and More, which have no entry to draw. */
 @Composable
 private fun ReachGlyph(
     aimed: Boolean,
     icon: ImageVector,
+    size: Dp,
     description: String,
     modifier: Modifier,
 ) {
-    GlassSurface(
-        modifier = modifier.size(SUMMON_SLOT_SIZE).semantics { contentDescription = description },
-        weight = if (aimed) GlassWeight.Regular else GlassWeight.Thin,
-        shape = CircleShape,
+    Box(
+        modifier.size(SUMMON_SLOT_SIZE).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(SUMMON_SLOT_SIZE), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null)
+        GlassSurface(
+            modifier = Modifier.size(size),
+            weight = if (aimed) GlassWeight.Regular else GlassWeight.Thin,
+            shape = CircleShape,
+        ) {
+            Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null)
+            }
         }
     }
 }

@@ -496,4 +496,22 @@ class DockDynamicSectionMetricsTest {
         val metrics = dockSurfaceMetrics(empty, false, 404)!!
         assertEquals(56 + 2 * DOCK_MAIN_AXIS_PADDING_DP, metrics.surfaceMainAxisDp)
     }
+
+    @Test
+    fun aSectionThatFitsIsNotAScrollerAndOneThatIsLongerIs() {
+        // Three 48 dp tiles and two 10 dp gaps are 164 dp: they fit 164 dp exactly, so nothing scrolls.
+        assertEquals(
+            false,
+            dockDynamicOverflows(count = 3, tileDp = 48, spacingDp = 10, divider = false, mainAxisDp = 164),
+        )
+        assertEquals(
+            true,
+            dockDynamicOverflows(count = 4, tileDp = 48, spacingDp = 10, divider = false, mainAxisDp = 164),
+        )
+        // The divider before the contextual tiles takes room too.
+        assertEquals(
+            true,
+            dockDynamicOverflows(count = 3, tileDp = 48, spacingDp = 10, divider = true, mainAxisDp = 164),
+        )
+    }
 }

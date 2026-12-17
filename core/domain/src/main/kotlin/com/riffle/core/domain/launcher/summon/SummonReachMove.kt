@@ -34,6 +34,7 @@ internal object SummonReachMove {
                 outer = outer,
                 chip = chip,
                 leftCentre = phase.leftCentre || distance >= config.deadZone,
+                armed = phase.armed || distance < config.pushThrough * REARM_FRACTION,
             )
         val effects = effectsOf(phase, next)
         val slot = aim?.let { slots[it] }
@@ -110,6 +111,7 @@ internal object SummonReachMove {
         val target = reached.target
         val chip = reached.phase.chip?.let { target?.chips?.get(it) }
         return when {
+            !reached.phase.armed -> reached.plain
             reached.slot == SummonReachSlot.Back && reached.distance > config.pushThrough -> goBack(reached, config)
             target == null -> reached.plain
             chip == SummonOuterChip.GoIn || chip == SummonOuterChip.All -> enter(reached, listOf(target.step), config)
@@ -144,40 +146,50 @@ internal object SummonReachMove {
         val phase = reached.phase
         val position = checkNotNull(phase.aim)
         val path = phase.path + steps
-        val entries = phase.entryPositions + steps.map { position }
-        return recentred(phase, path, entries, config, reached.effects, SummonReachEffect.Entered(path))
+        val next =
+            SummonReachPhase.Open(
+                centre = phase.finger,
+                path = path,
+                entryPositions = phase.entryPositions + steps.map { position },
+                layout = SummonReach.layoutAround(phase.finger, config),
+                finger = phase.finger,
+                leftCentre = true,
+                centres = phase.centres + steps.map { phase.centre },
+            )
+        return recentred(next, reached.effects, SummonReachEffect.Entered(path))
     }
 
+    /** Back to the level above, drawn where it was: the thumb, coming straight back, ends where it started. */
     private fun goBack(
         reached: Reached,
         config: SummonReachConfig,
     ): SummonReachStep {
         val phase = reached.phase
         val path = phase.path.dropLast(1)
-        val entries = phase.entryPositions.dropLast(1)
-        return recentred(phase, path, entries, config, reached.effects, SummonReachEffect.WentBack(path))
+        val centre = phase.centres.lastOrNull() ?: phase.finger
+        val next =
+            SummonReachPhase.Open(
+                centre = centre,
+                path = path,
+                entryPositions = phase.entryPositions.dropLast(1),
+                layout = SummonReach.layoutAround(centre, config),
+                finger = phase.finger,
+                leftCentre = true,
+                centres = phase.centres.dropLast(1),
+                armed = centre.distanceTo(phase.finger) < config.pushThrough * REARM_FRACTION,
+            )
+        return recentred(next, reached.effects, SummonReachEffect.WentBack(path))
     }
 
     private fun recentred(
-        phase: SummonReachPhase.Open,
-        path: List<Int>,
-        entries: List<Int>,
-        config: SummonReachConfig,
+        next: SummonReachPhase.Open,
         effects: List<SummonReachEffect>,
         moved: SummonReachEffect,
-    ): SummonReachStep =
-        SummonReachStep(
-            SummonReachPhase.Open(
-                centre = phase.finger,
-                path = path,
-                entryPositions = entries,
-                layout = SummonReach.layoutAround(phase.finger, config),
-                finger = phase.finger,
-                leftCentre = true,
-            ),
-            effects + moved + SummonReachEffect.Recentred(phase.finger),
-        )
+    ): SummonReachStep = SummonReachStep(next, effects + moved + SummonReachEffect.Recentred(next.centre))
 }
+
+/** How far inside the push-through distance the finger must come before a push counts again after Back. */
+private const val REARM_FRACTION = 0.75f
 
 /** What a move newly aims at: the position, and the chip on its outer ring. */
 private fun effectsOf(

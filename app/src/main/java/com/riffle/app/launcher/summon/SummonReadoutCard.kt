@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +19,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -28,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,13 +78,8 @@ internal fun SummonReadoutCard(
     val light = readoutLight(entry, appIdentity?.let { rememberAppIconColor(it, appIconLoader) })
     Box(Modifier.fillMaxSize()) {
         Box(
-            modifier =
-                Modifier
-                    .align(area.placement.areaAlignment())
-                    .then(area.placement.areaSize())
-                    .padding(insets)
-                    .padding(RiffleSpacing.l),
-            contentAlignment = area.placement.cardAlignment(),
+            modifier = readoutAreaModifier(area, insets, LocalDensity.current.density),
+            contentAlignment = area.cardAlignment(),
         ) {
             GlassSurface(
                 modifier = Modifier.widthIn(max = READOUT_MAX_WIDTH).fillMaxWidth().onGloballyPositioned(onPlaced),
@@ -129,31 +123,6 @@ internal fun SummonReadoutCard(
         }
     }
 }
-
-/** The part of the screen the readout may use: all of it, or one half. */
-private fun SummonReadoutPlacement.areaAlignment(): Alignment =
-    when (this) {
-        SummonReadoutPlacement.RIGHT_HALF -> AbsoluteAlignment.TopRight
-        SummonReadoutPlacement.LEFT_HALF -> AbsoluteAlignment.TopLeft
-        SummonReadoutPlacement.TOP, SummonReadoutPlacement.BOTTOM -> Alignment.TopStart
-    }
-
-private fun SummonReadoutPlacement.areaSize(): Modifier =
-    when (this) {
-        SummonReadoutPlacement.LEFT_HALF, SummonReadoutPlacement.RIGHT_HALF ->
-            Modifier.fillMaxHeight().fillMaxWidth(HALF)
-        SummonReadoutPlacement.TOP, SummonReadoutPlacement.BOTTOM -> Modifier.fillMaxSize()
-    }
-
-/** Where the card sits in its area: away from the thumb on one screen, centred in a half. */
-private fun SummonReadoutPlacement.cardAlignment(): Alignment =
-    when (this) {
-        SummonReadoutPlacement.TOP, SummonReadoutPlacement.LEFT_HALF, SummonReadoutPlacement.RIGHT_HALF ->
-            Alignment.TopCenter
-        SummonReadoutPlacement.BOTTOM -> Alignment.BottomCenter
-    }
-
-private const val HALF = 0.5f
 
 @Composable
 private fun ReadoutHeader(
