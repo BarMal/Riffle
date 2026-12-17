@@ -13,15 +13,18 @@ internal class SummonReachTarget(
 /** How a move changes the open ring: the aim, the outer ring and its chips, and pushing through to another level. */
 internal object SummonReachMove {
     fun move(
-        phase: SummonReachPhase.Open,
+        open: SummonReachPhase.Open,
         finger: RingPoint,
         config: SummonReachConfig,
         levels: SummonReachLevels,
     ): SummonReachStep {
+        val phase = SummonReachCentre.ride(open, finger, config)
         val distance = phase.centre.distanceTo(finger)
         val slots = levels.slots(phase.path, phase.entryPositions)
         val locked = phase.outer && distance >= SummonOuterRing.leaveDistance(config.radius)
-        val aim = if (locked) phase.aim else pick(phase, finger, distance, slots, config)
+        val picked = if (locked) phase.aim else pick(phase, finger, distance, slots, config)
+        val mute = phase.mute?.takeIf { it == picked }
+        val aim = picked.takeIf { mute == null }
         val target = targetAt(phase.path, slots, aim, levels)
         val outer =
             locked ||
@@ -31,10 +34,11 @@ internal object SummonReachMove {
             phase.copy(
                 finger = finger,
                 aim = aim,
+                mute = mute,
                 outer = outer,
                 chip = chip,
                 leftCentre = phase.leftCentre || distance >= config.deadZone,
-                armed = phase.armed || distance < config.pushThrough * REARM_FRACTION,
+                armed = phase.armed || SummonReachCentre.near(phase.centre, finger, config),
             )
         val effects = effectsOf(phase, next)
         val slot = aim?.let { slots[it] }
@@ -110,9 +114,10 @@ internal object SummonReachMove {
     ): SummonReachStep {
         val target = reached.target
         val chip = reached.phase.chip?.let { target?.chips?.get(it) }
+        val back = SummonReachCentre.backDistance(reached.phase, config)
         return when {
             !reached.phase.armed -> reached.plain
-            reached.slot == SummonReachSlot.Back && reached.distance > config.pushThrough -> goBack(reached, config)
+            reached.slot == SummonReachSlot.Back && reached.distance > back -> goBack(reached, config)
             target == null -> reached.plain
             chip == SummonOuterChip.GoIn || chip == SummonOuterChip.All -> enter(reached, listOf(target.step), config)
             chip is SummonOuterChip.Child -> enterChild(reached, target, chip, config, levels)
@@ -146,15 +151,19 @@ internal object SummonReachMove {
         val phase = reached.phase
         val position = checkNotNull(phase.aim)
         val path = phase.path + steps
+        val centre = SummonReachCentre.within(phase.finger, config)
         val next =
             SummonReachPhase.Open(
-                centre = phase.finger,
+                centre = centre,
                 path = path,
                 entryPositions = phase.entryPositions + steps.map { position },
-                layout = SummonReach.layoutAround(phase.finger, config),
+                layout = SummonReach.layoutAround(centre, config),
                 finger = phase.finger,
                 leftCentre = true,
                 centres = phase.centres + steps.map { phase.centre },
+                armed = SummonReachCentre.near(centre, phase.finger, config),
+                rideLeft = SummonReachCentre.rideAllowance(config),
+                mute = SummonReachCentre.positionUnder(centre, phase.finger, config),
             )
         return recentred(next, reached.effects, SummonReachEffect.Entered(path))
     }
@@ -176,7 +185,7 @@ internal object SummonReachMove {
                 finger = phase.finger,
                 leftCentre = true,
                 centres = phase.centres.dropLast(1),
-                armed = centre.distanceTo(phase.finger) < config.pushThrough * REARM_FRACTION,
+                armed = SummonReachCentre.near(centre, phase.finger, config),
             )
         return recentred(next, reached.effects, SummonReachEffect.WentBack(path))
     }
@@ -187,9 +196,6 @@ internal object SummonReachMove {
         moved: SummonReachEffect,
     ): SummonReachStep = SummonReachStep(next, effects + moved + SummonReachEffect.Recentred(next.centre))
 }
-
-/** How far inside the push-through distance the finger must come before a push counts again after Back. */
-private const val REARM_FRACTION = 0.75f
 
 /** What a move newly aims at: the position, and the chip on its outer ring. */
 private fun effectsOf(

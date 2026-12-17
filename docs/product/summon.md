@@ -37,12 +37,16 @@ A *move* is one aim: a slide to a position, ended by a push through or by lettin
 | Pushes through an item that holds more | Its level opens and the ring re-centres on the thumb. |
 | Pushes through Back | The level above opens where it was before, so a thumb that comes straight back ends where it started. |
 
-When the ring re-centres, it is drawn under the thumb again. Near a screen edge it stops at the edge, and the thumb's
-dot shows where the thumb really is; aiming is always measured from the thumb.
+When the ring re-centres, it is drawn under the thumb again, and for a short way it keeps following a thumb that is
+still moving the way it came in, so the push's own momentum aims at nothing. The ring is always whole, its eight
+positions where they always are, and aiming is always measured from the centre it is drawn around: what the thumb is
+over is what is aimed at. Near a screen edge the ring cannot sit under the thumb, so it opens just inside the edge; the
+position the thumb is already over is not aimed at until the thumb has left it, and nothing is pushed through until the
+thumb has come in towards the centre.
 
 Going Back does not re-centre on the thumb: each level remembers where it was drawn, and Back puts the ring there
-again. Going in moves the thumb out by one push and coming back moves it in by one, so the hand does not creep across
-the screen. If the thumb is still far out after Back (it wandered inside the level), nothing is pushed through until it
+again. Back takes as much travel as the way in did (never less than one push), so going in moves the thumb out and
+coming back moves it in by the same amount, and the hand does not creep across the screen. If the thumb is still far out after Back (it wandered inside the level), nothing is pushed through until it
 has come back in towards the centre.
 
 ### Levels

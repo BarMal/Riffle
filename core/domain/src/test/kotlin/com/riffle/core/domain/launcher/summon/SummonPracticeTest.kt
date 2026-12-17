@@ -84,9 +84,11 @@ class SummonPracticeTest {
         val finger = toward(2, 400f)
         r.move(finger)
         assertEquals(SummonPracticeResult.WentInto("Tools"), r.result)
-        // Back is opposite the entry position, to the left of the new centre.
+        // The practice area is small, so the level opens whole just inside its edge, 100 short of the finger. Back is
+        // opposite the entry position, to the left of that centre, and takes as much travel as the way in.
+        r.move(RingPoint(finger.x - 100f, finger.y))
         r.move(RingPoint(finger.x - 200f, finger.y))
-        r.move(RingPoint(finger.x - 400f, finger.y))
+        r.move(RingPoint(finger.x - 420f, finger.y))
         assertEquals(SummonPracticeResult.WentBack, r.result)
     }
 

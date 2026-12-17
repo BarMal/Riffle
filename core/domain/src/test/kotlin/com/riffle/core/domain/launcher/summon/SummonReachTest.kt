@@ -26,7 +26,7 @@ class SummonReachTest {
     private val config =
         SummonReachConfig(
             armMillis = 300,
-            bounds = RingBounds(40f, 100f, 1040f, 2200f),
+            bounds = RingBounds(-360f, 100f, 1440f, 2200f),
             radius = 300f,
             clearance = 90f,
             deadZone = 80f,
@@ -254,7 +254,10 @@ class SummonReachTest {
         val inside = toward(2, 400f)
         r.move(inside)
         r.move(at(180f, 100f, inside))
+        // Back takes as much travel as the way in did; an ordinary push is not enough.
         r.move(at(180f, 140f, inside))
+        assertEquals(listOf(2), r.ring.path)
+        r.move(at(180f, 420f, inside))
         assertEquals(emptyList(), r.ring.path)
         assertEquals(emptyList(), r.ring.entryPositions)
         assertEquals(centre, r.ring.centre)
@@ -270,12 +273,11 @@ class SummonReachTest {
         val inside = toward(2, 400f)
         r.move(inside)
         r.move(at(180f, 100f, inside))
-        // Back leaves the finger 260 from the level's centre, still out past the item it came through.
-        r.move(at(180f, 140f, inside))
+        // A long stroke back overshoots: the finger ends 300 the other side of the level's centre.
+        r.move(at(180f, 700f, inside))
         assertEquals(false, r.ring.armed)
-        r.move(toward(2, 300f))
+        r.move(toward(6, 320f))
         assertEquals(emptyList(), r.ring.path)
-        assertEquals(2, r.ring.aim)
         // Coming back in arms it again, and the same push goes in as it did the first time.
         r.move(toward(2, 60f))
         assertEquals(true, r.ring.armed)
@@ -290,9 +292,80 @@ class SummonReachTest {
         r.move(inside)
         r.move(at(180f, 100f, inside))
         // The thumb travels back as far as it went in.
-        r.move(at(180f, 400f, inside))
+        r.move(at(180f, 405f, inside))
         assertEquals(centre, r.ring.centre)
-        assertTrue(r.ring.centre.distanceTo(r.ring.finger) < 1f)
+        assertTrue(r.ring.centre.distanceTo(r.ring.finger) < 10f)
+        assertEquals(true, r.ring.armed)
+    }
+
+    @Test
+    fun `a level just entered follows a thumb that carries on the way it came in`() {
+        val r = opened()
+        r.move(toward(2, 400f))
+        r.move(toward(2, 450f))
+        assertEquals(toward(2, 450f), r.ring.centre)
+        assertEquals(toward(2, 450f), r.ring.layout.centre)
+        assertNull(r.ring.aim)
+        // It follows for two dead zones and no further: after that the thumb is aiming.
+        r.move(toward(2, 700f))
+        assertEquals(toward(2, 560f), r.ring.centre)
+        assertEquals(2, r.ring.aim)
+    }
+
+    @Test
+    fun `a level stops following once the thumb turns`() {
+        val r = opened()
+        val inside = toward(2, 400f)
+        r.move(inside)
+        r.move(at(180f, 20f, inside))
+        r.move(toward(2, 500f))
+        assertEquals(inside, r.ring.centre)
+        assertEquals(2, r.ring.aim)
+    }
+
+    @Test
+    fun `back after following takes the whole way in`() {
+        val r = opened()
+        r.move(toward(2, 400f))
+        r.move(toward(2, 450f))
+        r.move(toward(2, 300f))
+        assertEquals(listOf(2), r.ring.path)
+        r.move(toward(2, -5f))
+        assertEquals(emptyList(), r.ring.path)
+        assertEquals(centre, r.ring.centre)
+        assertEquals(true, r.ring.armed)
+    }
+
+    @Test
+    fun `at a screen edge the ring opens whole just inside it and aim is measured from where it is drawn`() {
+        val r = run().open(RingPoint(540f, 150f))
+        val drawn = RingPoint(540f, 400f)
+        assertEquals(drawn, r.ring.centre)
+        assertEquals(drawn, r.ring.layout.centre)
+        assertEquals(true, r.ring.layout.isFullCircle)
+        assertEquals(300f, r.ring.layout.radius)
+        // The thumb is already over the top position: it is not aimed at until the thumb has left it.
+        r.move(RingPoint(545f, 150f))
+        assertNull(r.ring.aim)
+        r.move(at(0f, 200f, drawn))
+        assertEquals(2, r.ring.aim)
+        r.move(RingPoint(540f, 150f))
+        assertEquals(0, r.ring.aim)
+    }
+
+    @Test
+    fun `going in at a screen edge keeps the ring whole and waits for the thumb to come in`() {
+        val r = run().open(RingPoint(1000f, 1100f))
+        r.move(RingPoint(1420f, 1100f))
+        assertEquals(listOf(2), r.ring.path)
+        assertEquals(RingPoint(1140f, 1100f), r.ring.centre)
+        assertEquals(RingPoint(1140f, 1100f), r.ring.layout.centre)
+        assertEquals(true, r.ring.layout.isFullCircle)
+        // The thumb is over the position it came in through: nothing is aimed at or pushed until it comes in.
+        r.move(RingPoint(1425f, 1100f))
+        assertNull(r.ring.aim)
+        assertEquals(false, r.ring.armed)
+        r.move(RingPoint(1150f, 1100f))
         assertEquals(true, r.ring.armed)
     }
 
