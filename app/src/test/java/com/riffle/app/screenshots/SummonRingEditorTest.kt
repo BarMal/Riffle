@@ -90,7 +90,7 @@ class SummonRingEditorTest {
     @Test
     fun tappingAnEmptyPositionWithNothingPickedOpensTheAddDialog() {
         show()
-        // A text field in a dialog window never lets Compose go idle under Robolectric, so the clock is stepped by hand.
+        // A text field in a dialog window never lets Compose go idle under Robolectric: step the clock by hand.
         composeRule.mainClock.autoAdvance = false
         composeRule.onNodeWithContentDescription("Empty, down").performClick()
         composeRule.mainClock.advanceTimeByFrame()
