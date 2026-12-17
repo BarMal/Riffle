@@ -7,7 +7,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.riffle.app.launcher.LauncherShellAction
+import com.riffle.app.launcher.summon.EditorTarget
 import com.riffle.app.launcher.summon.SummonRingEditor
+import com.riffle.app.launcher.summon.SummonRingEditorState
 import com.riffle.core.domain.launcher.apps.AppActivityName
 import com.riffle.core.domain.launcher.apps.AppIdentity
 import com.riffle.core.domain.launcher.apps.AppPackageName
@@ -87,14 +89,15 @@ class SummonRingEditorTest {
         assertEquals(summon.migratedToPositions().ringPositions, savedPositions())
     }
 
+    /**
+     * Checked on the editor's state, not the screen: the add dialog holds a text field, and a text field in a dialog
+     * window never lets Compose go idle under Robolectric (see SummonShortcutDialogsTest).
+     */
     @Test
-    fun tappingAnEmptyPositionWithNothingPickedOpensTheAddDialog() {
-        show()
-        // A text field in a dialog window never lets Compose go idle under Robolectric: step the clock by hand.
-        composeRule.mainClock.autoAdvance = false
-        composeRule.onNodeWithContentDescription("Empty, down").performClick()
-        repeat(SETTLE_FRAMES) { composeRule.mainClock.advanceTimeByFrame() }
-        composeRule.onNodeWithText("Add here").assertExists()
+    fun tappingAnEmptyPositionWithNothingPickedAsksToAddThere() {
+        val state = SummonRingEditorState(summon.migratedToPositions().ringPositions, focus = null)
+        state.tap(EditorTarget.Ring(EMPTY_POSITION))
+        assertEquals(EMPTY_POSITION, state.adding)
     }
 
     @Test
@@ -159,7 +162,7 @@ class SummonRingEditorTest {
     }
 
     private companion object {
-        const val SETTLE_FRAMES = 12
+        const val EMPTY_POSITION = 4
 
         fun app(name: String) = AppIdentity(AppPackageName("pkg.$name"), AppActivityName("pkg.$name.Main"))
 
