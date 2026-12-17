@@ -81,7 +81,7 @@ internal fun SummonReadoutCard(
             modifier =
                 Modifier
                     .align(area.placement.areaAlignment())
-                    .then(area.placement.areaSize(area.foldTopFraction))
+                    .then(area.placement.areaSize())
                     .padding(insets)
                     .padding(RiffleSpacing.l),
             contentAlignment = area.placement.cardAlignment(),
@@ -129,29 +129,27 @@ internal fun SummonReadoutCard(
     }
 }
 
-/** The part of the screen the readout may use: all of it, one half, or the part above the fold. */
+/** The part of the screen the readout may use: all of it, or one half. */
 private fun SummonReadoutPlacement.areaAlignment(): Alignment =
     when (this) {
         SummonReadoutPlacement.RIGHT_HALF -> AbsoluteAlignment.TopRight
-        SummonReadoutPlacement.LEFT_HALF, SummonReadoutPlacement.ABOVE_FOLD -> AbsoluteAlignment.TopLeft
+        SummonReadoutPlacement.LEFT_HALF -> AbsoluteAlignment.TopLeft
         SummonReadoutPlacement.TOP, SummonReadoutPlacement.BOTTOM -> Alignment.TopStart
     }
 
-private fun SummonReadoutPlacement.areaSize(foldTopFraction: Float?): Modifier =
+private fun SummonReadoutPlacement.areaSize(): Modifier =
     when (this) {
         SummonReadoutPlacement.LEFT_HALF, SummonReadoutPlacement.RIGHT_HALF ->
             Modifier.fillMaxHeight().fillMaxWidth(HALF)
-        SummonReadoutPlacement.ABOVE_FOLD -> Modifier.fillMaxWidth().fillMaxHeight(foldTopFraction ?: HALF)
         SummonReadoutPlacement.TOP, SummonReadoutPlacement.BOTTOM -> Modifier.fillMaxSize()
     }
 
-/** Where the card sits in its area: away from the thumb on one screen, centred in a half or above the fold. */
+/** Where the card sits in its area: away from the thumb on one screen, centred in a half. */
 private fun SummonReadoutPlacement.cardAlignment(): Alignment =
     when (this) {
         SummonReadoutPlacement.TOP, SummonReadoutPlacement.LEFT_HALF, SummonReadoutPlacement.RIGHT_HALF ->
             Alignment.TopCenter
         SummonReadoutPlacement.BOTTOM -> Alignment.BottomCenter
-        SummonReadoutPlacement.ABOVE_FOLD -> Alignment.Center
     }
 
 private const val HALF = 0.5f

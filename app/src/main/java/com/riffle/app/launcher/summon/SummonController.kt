@@ -49,28 +49,24 @@ internal class SummonController(
     private val dockIcons = mutableStateMapOf<Int, Rect>()
     private var readoutBounds: Rect? = null
 
-    /** How far this gesture's press was moved for the ring to open (half-folded, above the fold); moves follow it. */
-    private var shift: Offset = Offset.Zero
-
-    /** A press at [position]: the ring will open there, or in the lower half for a press above a fold. */
+    /** A press at [position]: the ring will open there. */
     fun press(
         position: Offset,
         atMillis: Long,
     ) {
-        shift = config().pressShift(position.toRingPoint()).let { Offset(it.x, it.y) }
-        dispatch(SummonEvent.Down((position + shift).toRingPoint(), atMillis))
+        dispatch(SummonEvent.Down(position.toRingPoint(), atMillis))
     }
 
     /**
-     * The finger at [position], moved as its press was; the readout is found where the finger really is. An app
-     * [carrying] from the Library only aims the ring: it is never over the Dock or the readout.
+     * The finger at [position]. An app [carrying] from the Library only aims the ring: it is never over the Dock or
+     * the readout.
      */
     fun move(
         position: Offset,
         atMillis: Long,
         carrying: Boolean = false,
     ) {
-        val point = position + shift
+        val point = position
         dispatch(
             SummonEvent.Move(
                 point = point.toRingPoint(),
