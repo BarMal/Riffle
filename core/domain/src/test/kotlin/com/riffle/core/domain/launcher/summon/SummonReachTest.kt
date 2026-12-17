@@ -241,8 +241,8 @@ class SummonReachTest {
         assertEquals(finger, r.ring.centre)
         assertEquals(finger, r.ring.layout.centre)
         assertNull(r.ring.aim)
-        // Back is opposite the entry: position 6, straight down from the new centre.
-        r.move(at(90f, 100f, finger))
+        // Back is opposite the entry: position 6, to the left of the new centre.
+        r.move(at(180f, 100f, finger))
         assertEquals(6, r.ring.aim)
         // Measured from the old centre the same point would be far to the east.
         assertEquals(SummonReachSlot.Back, SummonReachLevels(tree).slots(r.ring.path, r.ring.entryPositions)[6])
@@ -253,8 +253,8 @@ class SummonReachTest {
         val r = opened()
         val inside = toward(2, 400f)
         r.move(inside)
-        r.move(at(90f, 100f, inside))
-        val finger = at(90f, 140f, inside)
+        r.move(at(180f, 100f, inside))
+        val finger = at(180f, 140f, inside)
         r.move(finger)
         assertEquals(emptyList(), r.ring.path)
         assertEquals(emptyList(), r.ring.entryPositions)
@@ -453,7 +453,7 @@ class SummonReachTest {
     fun `releasing on back cancels`() {
         val r = opened().move(toward(2, 400f))
         val inside = r.ring.centre
-        r.move(at(90f, 100f, inside)).up()
+        r.move(at(180f, 100f, inside)).up()
         assertEquals(listOf<SummonReachEffect>(SummonReachEffect.Cancelled), r.effects)
     }
 

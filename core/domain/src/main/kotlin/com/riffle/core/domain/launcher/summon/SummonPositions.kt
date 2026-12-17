@@ -33,14 +33,15 @@ data class SummonPositions(
         index: Int,
         slot: SummonSlot,
     ): SummonPositions {
-        if (index !in positions.indices) return this
         val existing = indexOf(slot)
-        if (existing == index) return this
-        if (existing >= 0) return swapped(existing, index)
-        val previous = positions[index]
-        val updated = positions.toMutableList().apply { set(index, slot) }
-        val newShelf = shelf.filterNot { it == slot }.let { if (previous != null) it + previous else it }
-        return SummonPositions(updated, newShelf)
+        return when {
+            index !in positions.indices || existing == index -> this
+            existing >= 0 -> swapped(existing, index)
+            else -> {
+                val updated = positions.toMutableList().apply { set(index, slot) }
+                SummonPositions(updated, shelf.filterNot { it == slot } + listOfNotNull(positions[index]))
+            }
+        }
     }
 
     /** The items at [a] and [b] trade places; either may be empty. */
@@ -49,11 +50,9 @@ data class SummonPositions(
         b: Int,
     ): SummonPositions {
         if (a !in positions.indices || b !in positions.indices || a == b) return this
-        val updated = positions.toMutableList().apply {
-            val atA = this[a]
-            this[a] = this[b]
-            this[b] = atA
-        }
+        val updated = positions.toMutableList()
+        updated[a] = positions[b]
+        updated[b] = positions[a]
         return copy(positions = updated)
     }
 

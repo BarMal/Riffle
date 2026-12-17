@@ -59,13 +59,25 @@ class SummonReachLevels(
         path: List<Int>,
         entries: List<Int>,
     ): List<SummonReachSlot> {
-        val level = level(path) ?: return emptyRing()
-        if (path.isEmpty()) {
-            return level.items.mapIndexed { index, item ->
-                item?.let { SummonReachSlot.Item(index, it) } ?: SummonReachSlot.Empty
-            }
+        val level = level(path)
+        val entry = entries.lastOrNull()
+        return when {
+            level == null -> emptyRing()
+            path.isEmpty() -> level.items.mapIndexed { index, item -> topSlot(index, item) }
+            entry == null -> emptyRing()
+            else -> below(level, entry)
         }
-        val entry = entries.lastOrNull() ?: return emptyRing()
+    }
+
+    private fun topSlot(
+        index: Int,
+        item: SummonReachItem?,
+    ): SummonReachSlot = item?.let { SummonReachSlot.Item(index, it) } ?: SummonReachSlot.Empty
+
+    private fun below(
+        level: Level,
+        entry: Int,
+    ): List<SummonReachSlot> {
         val out = emptyRing().toMutableList()
         out[(entry + BACK_OFFSET) % POSITIONS] = SummonReachSlot.Back
         shown(level).forEachIndexed { j, slot -> out[positionOf(entry, j, level.ordered)] = slot }
@@ -74,13 +86,12 @@ class SummonReachLevels(
 
     /** The item at [path] (a More step gives the synthetic More item), or null when the path leads nowhere. */
     fun itemAt(path: List<Int>): SummonReachItem? {
-        if (path.isEmpty()) return null
-        val parent = level(path.dropLast(1)) ?: return null
-        val step = path.last()
-        return if (step == MORE_STEP) {
-            moreOf(parent)
-        } else {
-            parent.items.getOrNull(step - parent.skip)
+        val parent = if (path.isEmpty()) null else level(path.dropLast(1))
+        val step = path.lastOrNull()
+        return when {
+            parent == null || step == null -> null
+            step == MORE_STEP -> moreOf(parent)
+            else -> parent.items.getOrNull(step - parent.skip)
         }
     }
 

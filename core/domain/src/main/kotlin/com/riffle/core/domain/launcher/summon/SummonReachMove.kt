@@ -75,9 +75,10 @@ internal object SummonReachMove {
         aim: Int?,
         levels: SummonReachLevels,
     ): SummonReachTarget? {
-        val position = aim ?: return null
-        val slot = slots[position] as? SummonReachSlot.Item ?: return null
-        return SummonReachTarget(position, slot.step, slot.item, chipsOf(path, slot.step, slot.item, levels))
+        val slot = aim?.let { slots[it] } as? SummonReachSlot.Item
+        return slot?.let {
+            SummonReachTarget(checkNotNull(aim), it.step, it.item, chipsOf(path, it.step, it.item, levels))
+        }
     }
 
     private fun chipUnder(
@@ -89,17 +90,6 @@ internal object SummonReachMove {
         val offset = SummonOuterRing.offsetOf(wrap(centre.degreesTo(finger) - angle))
         return SummonOuterRing.chipAt(target.item, target.chips, offset)
     }
-
-    private fun effectsOf(
-        before: SummonReachPhase.Open,
-        after: SummonReachPhase.Open,
-    ): List<SummonReachEffect> =
-        listOfNotNull(
-            after.aim?.takeIf { it != before.aim }?.let { SummonReachEffect.Aimed(after.path, it) },
-            after.chip?.takeIf { it != before.chip }?.let {
-                after.aim?.let { position -> SummonReachEffect.AimedChip(after.path, position, it) }
-            },
-        )
 
     /** Everything a move worked out, before deciding whether it also pushes through. */
     private class Reached(
@@ -188,3 +178,15 @@ internal object SummonReachMove {
             effects + moved + SummonReachEffect.Recentred(phase.finger),
         )
 }
+
+/** What a move newly aims at: the position, and the chip on its outer ring. */
+private fun effectsOf(
+    before: SummonReachPhase.Open,
+    after: SummonReachPhase.Open,
+): List<SummonReachEffect> =
+    listOfNotNull(
+        after.aim?.takeIf { it != before.aim }?.let { SummonReachEffect.Aimed(after.path, it) },
+        after.chip?.takeIf { it != before.chip }?.let {
+            after.aim?.let { position -> SummonReachEffect.AimedChip(after.path, position, it) }
+        },
+    )
