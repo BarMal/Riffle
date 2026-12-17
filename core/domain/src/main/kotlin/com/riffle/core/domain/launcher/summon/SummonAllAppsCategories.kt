@@ -56,12 +56,20 @@ private class CategoryBuilder(
     /** [nodes] sorted by the order, then paged. */
     fun level(nodes: List<SummonAppNode>): List<SummonAppNode> = pagedLevel(sorted(nodes))
 
-    fun sorted(nodes: List<SummonAppNode>): List<SummonAppNode> =
-        when (order) {
-            SummonCategoryOrder.TITLE -> nodes.sortedBy { foldedLabel(it.label) }
-            SummonCategoryOrder.MOST_USED ->
-                nodes.sortedWith(compareByDescending<SummonAppNode> { weight(it) }.thenBy { foldedLabel(it.label) })
-        }
-
-    private fun weight(node: SummonAppNode): Int = node.leaves().sumOf { rank(it.identity) }
+    fun sorted(nodes: List<SummonAppNode>): List<SummonAppNode> = sortedNodes(nodes, order, rank)
 }
+
+/** [nodes] in the order a category level shows them: by title, or by how much their apps were launched. */
+fun sortedNodes(
+    nodes: List<SummonAppNode>,
+    order: SummonCategoryOrder,
+    rank: (AppIdentity) -> Int,
+): List<SummonAppNode> =
+    when (order) {
+        SummonCategoryOrder.TITLE -> nodes.sortedBy { foldedLabel(it.label) }
+        SummonCategoryOrder.MOST_USED ->
+            nodes.sortedWith(
+                compareByDescending<SummonAppNode> { node -> node.leaves().sumOf { rank(it.identity) } }
+                    .thenBy { foldedLabel(it.label) },
+            )
+    }
