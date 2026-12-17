@@ -20,6 +20,8 @@ import com.riffle.core.domain.launcher.home.WidgetItem
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonDockMode
+import com.riffle.core.domain.launcher.summon.SummonFeel
+import com.riffle.core.domain.launcher.summon.SummonFeelPreset
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonLauncherAction
 import com.riffle.core.domain.launcher.summon.SummonSettings
@@ -27,6 +29,7 @@ import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.homeFolderCollectionId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -173,5 +176,27 @@ class SummonSettingsChoicesTest {
             headers.map { it.header },
         )
         assertEquals("Weather", headers.single { it.header is SummonHeader.HomeWidget }.widgetLabel)
+    }
+
+    @Test
+    fun theFeelChoicesAreQuickStandardCarefulInThatOrder() {
+        assertEquals(
+            listOf(SummonFeelPreset.QUICK, SummonFeelPreset.STANDARD, SummonFeelPreset.CAREFUL),
+            summonFeelChoices().map { it.preset },
+        )
+    }
+
+    @Test
+    fun aFeelMatchingAPresetIsThatChoiceAndAnyOtherIsCustom() {
+        assertEquals(SummonFeelPreset.STANDARD, summonFeelChoiceOf(SummonFeel.DEFAULT)?.preset)
+        assertEquals(SummonFeelPreset.CAREFUL, summonFeelChoiceOf(SummonFeel.of(SummonFeelPreset.CAREFUL))?.preset)
+        assertNull(summonFeelChoiceOf(SummonFeel(armMillis = 210, pushThroughDp = 56)))
+    }
+
+    @Test
+    fun choosingAPresetSetsTheFeelAndTheArmTimeFollows() {
+        val settings = SummonSettings().withFeelPreset(SummonFeelPreset.CAREFUL)
+        assertEquals(SummonFeel.of(SummonFeelPreset.CAREFUL), settings.feel)
+        assertEquals(SummonFeelPreset.CAREFUL.armMillis, settings.timings.armMillis)
     }
 }

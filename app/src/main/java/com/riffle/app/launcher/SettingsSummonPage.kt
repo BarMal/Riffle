@@ -1,18 +1,13 @@
 package com.riffle.app.launcher
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,19 +26,15 @@ import com.riffle.app.launcher.summon.SummonDirectionsDialog
 import com.riffle.app.launcher.summon.SummonDirectionsDraft
 import com.riffle.app.launcher.summon.SummonLinkDialog
 import com.riffle.app.launcher.summon.SummonPairPicker
-import com.riffle.app.launcher.summon.summonAddChoices
 import com.riffle.app.launcher.summon.summonHeaderChoices
 import com.riffle.app.launcher.summon.summonShortcutLabel
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.home.FolderItem
 import com.riffle.core.domain.launcher.home.HomeLayout
-import com.riffle.core.domain.launcher.summon.MAX_SUMMON_SLOT_COUNT
-import com.riffle.core.domain.launcher.summon.MIN_SUMMON_SLOT_COUNT
 import com.riffle.core.domain.launcher.summon.SUMMON_ACCEPT_MILLIS_RANGE
 import com.riffle.core.domain.launcher.summon.SUMMON_ARM_MILLIS_RANGE
 import com.riffle.core.domain.launcher.summon.SUMMON_ICON_SIZE_DP_RANGE
 import com.riffle.core.domain.launcher.summon.SUMMON_PREVIEW_MILLIS_RANGE
-import com.riffle.core.domain.launcher.summon.SUMMON_SLIDE_MILLIS_RANGE
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonHeader
 import com.riffle.core.domain.launcher.summon.SummonKeepGesture
@@ -52,8 +43,6 @@ import com.riffle.core.domain.launcher.summon.SummonShortcut
 import com.riffle.core.domain.launcher.summon.SummonSlot
 
 private val PICKER_MAX_HEIGHT = 420.dp
-private const val TIMING_STEP = 25
-private const val SLIDE_STEP = 50
 private const val ICON_SIZE_STEP = 4
 
 /** Settings > Home: the row that opens Summon's page and says whether it is on. */
@@ -74,9 +63,9 @@ internal fun SettingsSummonRow(
 }
 
 /**
- * Settings > Home > Summon: the switch, how many places the ring has, their order (with buttons, so reordering needs
- * no drag), what can be added, what sits at the top of the screen, and the timings. Every edit is one
- * [LauncherShellAction.SetSummonSettings] with the whole new value.
+ * Settings > Home > Summon: the switch, the ring's eight positions (edited from Home), which ring is used, the feel
+ * of the gesture with a practice ring, All apps, collections, and what sits at the top of the screen. Every edit is
+ * one [LauncherShellAction.SetSummonSettings] with the whole new value.
  */
 @Composable
 @Suppress("LongMethod")
@@ -86,7 +75,6 @@ internal fun SettingsSummonPageContent(
 ) {
     val summon = state.settings.summon
     val set: (SummonSettings) -> Unit = { onAction(LauncherShellAction.SetSummonSettings(it)) }
-    var adding by rememberSaveable { mutableStateOf(false) }
     var choosingHeader by rememberSaveable { mutableStateOf(false) }
     val label = rememberSummonSlotLabel(state.homeLayout, state.installedApps, summon.collections)
     val context = LocalContext.current
@@ -99,12 +87,13 @@ internal fun SettingsSummonPageContent(
             checked = state.settings.features.summon,
             onCheckedChange = { on -> onAction(LauncherShellAction.SetSummonMode(on)) },
         )
-        SettingsStepperRow(
-            modifier = Modifier.settingAnchor(SettingKey.SUMMON_SLOT_COUNT),
-            title = SettingKey.SUMMON_SLOT_COUNT.label(),
-            value = summon.slotCount,
-            valueRange = MIN_SUMMON_SLOT_COUNT..MAX_SUMMON_SLOT_COUNT,
-            onValueChange = { set(summon.withSlotCount(it)) },
+        SummonRingSummary(summon, label)
+        SettingsSwitchRow(
+            modifier = Modifier.settingAnchor(SettingKey.SUMMON_REACH),
+            title = SettingKey.SUMMON_REACH.label(),
+            subtitle = stringResource(R.string.settings_summon_reach_subtitle),
+            checked = summon.reach,
+            onCheckedChange = { on -> set(summon.copy(reach = on)) },
         )
         SettingsSteppedSlider(
             modifier = Modifier.settingAnchor(SettingKey.SUMMON_ICON_SIZE),
@@ -116,56 +105,9 @@ internal fun SettingsSummonPageContent(
         )
     }
 
-    SettingsSection(title = SettingKey.SUMMON_SLOTS.label()) {
-        SettingsListRow(
-            modifier = Modifier.settingAnchor(SettingKey.SUMMON_SLOTS),
-            title = SettingKey.SUMMON_SLOTS.label(),
-            subtitle = stringResource(R.string.settings_summon_slots_subtitle),
-        )
-        summon.slots.forEachIndexed { index, slot ->
-            val name = label(slot)
-            SettingsListRow(
-                modifier = Modifier.settingAnchor(SettingKey.SUMMON_SLOTS),
-                title = name,
-                subtitle =
-                    if (index >= summon.slotCount) {
-                        stringResource(
-                            R.string.settings_summon_slot_off_ring,
-                        )
-                    } else {
-                        null
-                    },
-                trailingContent = {
-                    Row {
-                        IconButton(enabled = index > 0, onClick = { set(summon.moved(index, index - 1)) }) {
-                            Icon(
-                                Icons.Filled.KeyboardArrowUp,
-                                stringResource(R.string.settings_summon_slot_move_up, name),
-                            )
-                        }
-                        IconButton(
-                            enabled = index < summon.slots.lastIndex,
-                            onClick = { set(summon.moved(index, index + 1)) },
-                        ) {
-                            Icon(
-                                Icons.Filled.KeyboardArrowDown,
-                                stringResource(R.string.settings_summon_slot_move_down, name),
-                            )
-                        }
-                        IconButton(onClick = { set(summon.removed(index)) }) {
-                            Icon(Icons.Filled.Close, stringResource(R.string.settings_summon_slot_remove, name))
-                        }
-                    }
-                },
-            )
-        }
-        SettingsClickableRow(
-            modifier = Modifier.settingAnchor(SettingKey.SUMMON_ADD),
-            title = SettingKey.SUMMON_ADD.label(),
-            subtitle = stringResource(R.string.settings_summon_add_subtitle),
-            onClick = { adding = true },
-        )
-    }
+    if (summon.reach) SummonFeelSection(summon, set)
+
+    SummonAllAppsSettings(settings = summon, installed = state.installedApps, onChange = set)
 
     SummonCollectionsSection(
         summon = summon,
@@ -184,19 +126,6 @@ internal fun SettingsSummonPageContent(
             onClick = { choosingHeader = true },
         )
         SettingsSwitchRow(
-            modifier = Modifier.settingAnchor(SettingKey.SUMMON_KEEP),
-            title = SettingKey.SUMMON_KEEP.label(),
-            subtitle = stringResource(R.string.settings_summon_keep_subtitle),
-            checked = summon.keepGesture == SummonKeepGesture.REST_TO_LOCK,
-            onCheckedChange = { on ->
-                set(
-                    summon.copy(
-                        keepGesture = if (on) SummonKeepGesture.REST_TO_LOCK else SummonKeepGesture.PUSH_THROUGH,
-                    ),
-                )
-            },
-        )
-        SettingsSwitchRow(
             modifier = Modifier.settingAnchor(SettingKey.SUMMON_HINTS),
             title = SettingKey.SUMMON_HINTS.label(),
             subtitle = stringResource(R.string.settings_summon_hints_subtitle),
@@ -206,58 +135,64 @@ internal fun SettingsSummonPageContent(
         SummonDockSettings(summon, set)
     }
 
-    SettingsSection(title = stringResource(R.string.setting_summon_timing_section)) {
-        TimingSlider(
-            key = SettingKey.SUMMON_ARM_TIME,
-            value = summon.timings.armMillis,
-            values = SUMMON_ARM_MILLIS_RANGE step TIMING_STEP,
-        ) { set(summon.copy(timings = summon.timings.copy(armMillis = it))) }
-        TimingSlider(
-            key = SettingKey.SUMMON_PREVIEW_TIME,
-            value = summon.timings.previewMillis,
-            values = SUMMON_PREVIEW_MILLIS_RANGE step TIMING_STEP,
-        ) { set(summon.copy(timings = summon.timings.copy(previewMillis = it))) }
-        TimingSlider(
-            key = SettingKey.SUMMON_ACCEPT_TIME,
-            value = summon.timings.acceptMillis,
-            values = SUMMON_ACCEPT_MILLIS_RANGE step TIMING_STEP,
-        ) { set(summon.copy(timings = summon.timings.copy(acceptMillis = it))) }
-        TimingSlider(
-            key = SettingKey.SUMMON_SLIDE_TIME,
-            value = summon.timings.slideMillis,
-            values = SUMMON_SLIDE_MILLIS_RANGE step SLIDE_STEP,
-        ) { set(summon.copy(timings = summon.timings.copy(slideMillis = it))) }
+    if (!summon.reach) {
+        SettingsSection(title = stringResource(R.string.setting_summon_older_timing_section)) {
+            SettingsSwitchRow(
+                modifier = Modifier.settingAnchor(SettingKey.SUMMON_KEEP),
+                title = SettingKey.SUMMON_KEEP.label(),
+                subtitle = stringResource(R.string.settings_summon_keep_subtitle),
+                checked = summon.keepGesture == SummonKeepGesture.REST_TO_LOCK,
+                onCheckedChange = { on ->
+                    set(
+                        summon.copy(
+                            keepGesture = if (on) SummonKeepGesture.REST_TO_LOCK else SummonKeepGesture.PUSH_THROUGH,
+                        ),
+                    )
+                },
+            )
+            SummonTimingSlider(
+                key = SettingKey.SUMMON_ARM_TIME,
+                value = summon.timings.armMillis,
+                values = SUMMON_ARM_MILLIS_RANGE step SUMMON_TIMING_STEP,
+            ) { set(summon.copy(timings = summon.timings.copy(armMillis = it))) }
+            SummonTimingSlider(
+                key = SettingKey.SUMMON_PREVIEW_TIME,
+                value = summon.timings.previewMillis,
+                values = SUMMON_PREVIEW_MILLIS_RANGE step SUMMON_TIMING_STEP,
+            ) { set(summon.copy(timings = summon.timings.copy(previewMillis = it))) }
+            SummonTimingSlider(
+                key = SettingKey.SUMMON_ACCEPT_TIME,
+                value = summon.timings.acceptMillis,
+                values = SUMMON_ACCEPT_MILLIS_RANGE step SUMMON_TIMING_STEP,
+            ) { set(summon.copy(timings = summon.timings.copy(acceptMillis = it))) }
+            SummonSlideSlider(summon, set)
+        }
     }
 
-    if (adding) {
-        SummonAddDialog(
-            title = SettingKey.SUMMON_ADD.label(),
-            choices = summonAddChoices(summon, state.homeLayout, state.installedApps, state.appShortcutsByApp),
-            label = label,
-            onAdd = { set(summon.added(it)) },
-        ) { adding = false }
-    }
     if (choosingHeader) {
         SummonHeaderDialog(state.homeLayout, onChoose = { set(summon.copy(header = it)) }) { choosingHeader = false }
     }
 }
 
+/**
+ * "Edit the ring": the ring's eight positions are edited on Home (hold, then Edit the ring), so Settings says so and
+ * reads them out, clockwise from the top.
+ */
 @Composable
-private fun TimingSlider(
-    key: SettingKey,
-    value: Int,
-    values: IntProgression,
-    onValueChange: (Int) -> Unit,
+private fun SummonRingSummary(
+    summon: SummonSettings,
+    label: (SummonSlot) -> String,
 ) {
-    val context = LocalContext.current
-    SettingsSteppedSlider(
-        modifier = Modifier.settingAnchor(key),
-        title = key.label(),
-        value = value,
-        values = values,
-        valueLabel = { context.getString(R.string.settings_summon_millis, it) },
-        onValueChange = onValueChange,
+    val empty = stringResource(R.string.settings_summon_edit_ring_empty)
+    val places = summon.migratedToPositions().ringPositions.positions.joinToString { slot -> slot?.let(label) ?: empty }
+    SettingsListRow(
+        modifier = Modifier.settingAnchor(SettingKey.SUMMON_EDIT_RING),
+        title = SettingKey.SUMMON_EDIT_RING.label(),
+        subtitle = stringResource(R.string.settings_summon_edit_ring_subtitle),
     )
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+        SettingsSecondaryText(text = stringResource(R.string.settings_summon_edit_ring_summary, places))
+    }
 }
 
 /** A slot's name in Settings: the app's or folder's label, a glance's name, or Favourites. */

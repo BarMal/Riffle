@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_summon_edit_ring">Edit the ring</string>
+    <string name="setting_summon_edit_ring_keywords">summon ring edit arrange order positions eight apps folders add remove</string>
+    <string name="settings_summon_edit_ring_subtitle">Hold on Home and choose Edit the ring from the menu. The ring always has eight positions.</string>
+    <string name="settings_summon_edit_ring_summary">Clockwise from the top: %1$s</string>
+    <string name="settings_summon_edit_ring_empty">empty</string>
+    <string name="setting_summon_reach">Reach-through ring</string>
+    <string name="setting_summon_reach_keywords">summon reach through push ring older dwell rest experimental</string>
+    <string name="settings_summon_reach_subtitle">Push through an item to go inside it. Turn off to use the older ring, which waits while you rest on an item.</string>
+    <string name="setting_summon_feel">Feel</string>
+    <string name="setting_summon_feel_keywords">summon feel quick standard careful hold push through deliberate</string>
+    <string name="settings_summon_feel_section">Feel</string>
+    <string name="settings_summon_feel_subtitle">How long you hold, and how far you push, before Summon takes it as meant.</string>
+    <string name="summon_settings_feel_quick">Quick</string>
+    <string name="summon_settings_feel_standard">Standard</string>
+    <string name="summon_settings_feel_careful">Careful</string>
+    <string name="summon_settings_feel_custom">Custom</string>
+    <string name="summon_settings_feel_quick_description">A short hold and a short push</string>
+    <string name="summon_settings_feel_standard_description">A balanced hold and push</string>
+    <string name="summon_settings_feel_careful_description">A longer hold and a longer push, so nothing happens by accident</string>
+    <string name="summon_settings_feel_custom_description">Set in Advanced</string>
+    <string name="settings_summon_feel_advanced">Advanced</string>
+    <string name="setting_summon_push_through">Push-through distance</string>
+    <string name="setting_summon_push_through_keywords">summon push through distance deliberate far feel</string>
+    <string name="settings_summon_practice_title">Try it</string>
+    <string name="settings_summon_practice_hint">Hold here until the ring appears, aim, and push through an item to go inside it. Nothing opens.</string>
+    <string name="settings_summon_practice_idle">Hold to begin</string>
+    <string name="settings_summon_practice_area">Practice ring. Hold, aim and push through; nothing opens.</string>
+    <string name="settings_summon_practice_ready">The ring is open. Aim at something.</string>
+    <string name="settings_summon_practice_opened">Opened %1$s</string>
+    <string name="settings_summon_practice_went_into">Went into %1$s</string>
+    <string name="settings_summon_practice_went_back">Went back</string>
+    <string name="settings_summon_practice_edit">Edit %1$s</string>
+    <string name="settings_summon_practice_menu">The menu would open</string>
+    <string name="settings_summon_practice_cancelled">Cancelled</string>
+    <string name="settings_summon_practice_back">Back</string>
+    <string name="settings_summon_practice_more">More</string>
+    <string name="setting_summon_older_timing_section">Older ring timing</string>
+</resources>
