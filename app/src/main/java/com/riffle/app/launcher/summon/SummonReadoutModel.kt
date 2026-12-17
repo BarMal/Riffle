@@ -22,6 +22,16 @@ internal enum class SummonReadoutHint {
     SLIDE_TO_KEEP,
     OPEN_FOLDER,
     SHOW_FAVOURITES,
+
+    // The reach-through ring's lines (see SummonReachReadout).
+    OPEN_OR_SLIDE,
+    RELEASE_TO_RUN,
+    RUN_OR_PUSH,
+    PUSH_TO_OPEN,
+    PUSH_TO_GO_BACK,
+    RELEASE_TO_EDIT,
+    PUSH_FOR_ALL,
+    IN_LEVEL,
 }
 
 /** Where the readout sits. */

@@ -110,7 +110,7 @@ internal fun SummonRing(
 }
 
 @Composable
-private fun SummonSlot(
+internal fun SummonSlot(
     entry: SummonEntry,
     aimed: Boolean,
     appIconLoader: AppIconLoader,
