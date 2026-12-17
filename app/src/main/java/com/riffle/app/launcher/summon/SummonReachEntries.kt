@@ -34,8 +34,11 @@ internal class SummonReachSource(
 )
 
 /** The ring as eight fixed positions: what [SummonSettings.ringPositions] holds at each, resolved against Home. */
-internal fun summonReachModel(source: SummonReachSource): SummonReachModel =
-    SummonReachModel(source.settings.ringPositions.positions.map { slot -> slot?.let { reachOfSlot(it, source) } })
+internal fun summonReachModel(source: SummonReachSource): SummonReachModel {
+    // A ring saved before fixed positions is read as its migration, so All apps is there before any edit stores it.
+    val positions = source.settings.migratedToPositions().ringPositions.positions
+    return SummonReachModel(positions.map { slot -> slot?.let { reachOfSlot(it, source) } })
+}
 
 private fun reachOfSlot(
     slot: SummonSlot,
