@@ -26,6 +26,7 @@ import com.riffle.core.domain.launcher.summon.SummonFeel
 import com.riffle.core.domain.launcher.summon.SummonReachConfig
 import com.riffle.core.domain.launcher.summon.SummonReachEvent
 import com.riffle.core.domain.launcher.summon.SummonReachPhase
+import com.riffle.core.domain.launcher.summon.SummonSettings
 import kotlinx.coroutines.delay
 
 private val REACH_RADIUS = 108.dp
@@ -55,6 +56,7 @@ private class ReachInputs(
     val onAction: (LauncherShellAction) -> Unit,
     val model: SummonReachModel,
     val config: SummonReachConfig,
+    val settings: SummonSettings,
 )
 
 /**
@@ -92,7 +94,7 @@ internal fun rememberSummonReach(
             )
         }
     val config = rememberSummonReachConfig(window, settings.feel)
-    val latest = rememberUpdatedState(ReachInputs(haptics, onAction, model, config))
+    val latest = rememberUpdatedState(ReachInputs(haptics, onAction, model, config, settings))
     val controller =
         remember {
             SummonReachController(
@@ -102,6 +104,7 @@ internal fun rememberSummonReach(
                 config = { latest.value.config },
                 openMenu = openMenu,
                 openEditor = openEditor,
+                settings = { latest.value.settings },
             )
         }
     LaunchedEffect(controller.phase) {

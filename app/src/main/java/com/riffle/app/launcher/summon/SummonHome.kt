@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -42,7 +40,6 @@ import com.riffle.app.launcher.LauncherHaptics
 import com.riffle.app.launcher.LauncherShellAction
 import com.riffle.app.launcher.LauncherWidgetRenderers
 import com.riffle.app.launcher.apps.AndroidRecentAppRepository
-import com.riffle.app.launcher.designsystem.RiffleSpacing
 import com.riffle.app.launcher.glance.labelRes
 import com.riffle.core.domain.launcher.LauncherShellState
 import com.riffle.core.domain.launcher.apps.AppPackageName
@@ -111,11 +108,6 @@ internal fun SummonHome(
                 )
             }
 
-        DisposableEffect(controller) {
-            onDropTarget(SummonDropTarget(controller))
-            onDispose { onDropTarget(null) }
-        }
-
         val reach =
             rememberSummonReach(
                 state = state,
@@ -126,6 +118,7 @@ internal fun SummonHome(
                 openMenu = { controller.menuOpen = true },
                 openEditor = { editing.value = true },
             )
+        SummonDropRegistration(controller, reach, onDropTarget)
         val anyOpen = controller.phase is SummonPhase.Open || reach?.open == true
         LaunchedEffect(anyOpen) { ringOpen.value = anyOpen }
 
@@ -136,7 +129,7 @@ internal fun SummonHome(
             controller.dispatch(SummonEvent.Tick(SystemClock.uptimeMillis()))
         }
 
-        val ringActions = rememberSummonAccessibilityActions(model, onAction) { controller.menuOpen = true }
+        val ringActions = rememberSummonHomeActions(reach, model, onAction) { controller.menuOpen = true }
         val description = stringResource(R.string.summon_surface_description)
         Box(
             modifier =
@@ -153,20 +146,15 @@ internal fun SummonHome(
                 open == null && (reach?.headerShown ?: true) && !controller.menuOpen &&
                     controller.keptCard == null && !editing.value
             AnimatedVisibility(visible = calm, enter = fadeIn(), exit = fadeOut()) {
-                SummonHeaderArea(
-                    header = settings.header,
-                    homeLayout = state.homeLayout,
-                    widgetViewFactory = widgetRenderers.viewFactory,
-                    onAction = onAction,
-                    modifier = Modifier.padding(insets).padding(RiffleSpacing.l),
-                )
+                SummonHomeHeader(state, widgetRenderers, onAction, reach, insets, screen)
             }
             if (open != null) {
                 SummonOpenRing(open, model, appIconLoader, state, controller, insets, screen)
             }
             if (reach != null) SummonReachOverlay(reach, state, appIconLoader, insets, screen)
         }
-        SummonOverlays(state, model, features, appIconLoader, onAction, controller, editing)
+        reach?.let { SummonReachCoach(it, settings, state.launcherSettings.motion.reducedMotion, onAction) }
+        SummonOverlays(state, model, features, appIconLoader, onAction, controller, editing, reach)
     }
 }
 
@@ -181,6 +169,7 @@ private fun SummonOverlays(
     onAction: (LauncherShellAction) -> Unit,
     controller: SummonController,
     editing: MutableState<Boolean>,
+    reach: SummonReachSession?,
 ) {
     controller.keptCard?.let { card ->
         SummonKeptCard(
@@ -198,6 +187,7 @@ private fun SummonOverlays(
             onAction = onAction,
             onDismiss = { controller.menuOpen = false },
             onEditRing = { editing.value = true },
+            reach = reach?.model,
         )
     }
     if (editing.value) {
@@ -208,7 +198,10 @@ private fun SummonOverlays(
             appShortcuts = state.appShortcutsByApp,
             appIconLoader = appIconLoader,
             onAction = onAction,
-            onClose = { editing.value = false },
+            onClose = {
+                editing.value = false
+                reach?.controller?.editFocus = null
+            },
         )
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -172,7 +173,11 @@ private fun ReadoutHeader(
                     appIconLoader,
                     iconModifier.size(READOUT_ICON_SIZE),
                 )
-            else -> Box(iconModifier.size(READOUT_ICON_SIZE), Alignment.Center) { SlotGlyph(entry, appIconLoader) }
+            else ->
+                Box(iconModifier.size(READOUT_ICON_SIZE), Alignment.Center) {
+                    val glyph = summonReachGlyph(entry)
+                    if (glyph != null) Icon(glyph, contentDescription = null) else SlotGlyph(entry, appIconLoader)
+                }
         }
         Column {
             GlowText(entry.label, MaterialTheme.typography.titleLarge, light, summonReadoutGlow(TITLE_DISTANCE_DP))

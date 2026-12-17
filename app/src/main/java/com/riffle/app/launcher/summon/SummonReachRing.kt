@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -48,17 +49,22 @@ internal fun SummonReachRing(
     appIconLoader: AppIconLoader,
     look: SummonRingLook,
     outerRadius: Float,
+    /** How long the ring takes to slide to a new centre and to fade a new level in; 0 for no motion. */
+    motionMillis: Int = 0,
+    /** Whether the aimed item's outer ring is drawn; off while carrying an app, which only picks a position. */
+    showChips: Boolean = true,
 ) {
     val slots = model.plan.levels.slots(phase.path, phase.entryPositions)
     val half = with(LocalDensity.current) { SUMMON_SLOT_SIZE.toPx() / 2f }
-    if (phase.path.isNotEmpty()) ReachHub(phase, model, appIconLoader)
+    val appear = rememberReachAppear(phase.path, motionMillis)
+    if (phase.path.isNotEmpty()) ReachHub(phase, model, appIconLoader, motionMillis)
     slots.forEachIndexed { position, slot ->
-        val at = phase.layout.position(position)
-        val place = Modifier.offset { at.toTopLeft(half) }
+        val at = rememberReachPoint(phase.layout.position(position), motionMillis)
+        val place = Modifier.offset { at.toTopLeft(half) }.graphicsLayer { alpha = appear.value }
         ReachSlot(slot, position, phase, model, appIconLoader, look, place)
     }
     val aimed = phase.aim?.let { slots[it] as? SummonReachSlot.Item }
-    if (aimed != null) SummonReachChips(phase, aimed, model, appIconLoader, outerRadius)
+    if (aimed != null && showChips) SummonReachChips(phase, aimed, model, appIconLoader, outerRadius)
     ReachDot(phase.finger)
 }
 
@@ -135,11 +141,13 @@ private fun ReachHub(
     phase: SummonReachPhase.Open,
     model: SummonReachModel,
     appIconLoader: AppIconLoader,
+    motionMillis: Int,
 ) {
     val parent = model.entryAt(phase.path.dropLastWhile { it == SummonReachLevels.MORE_STEP }) ?: return
     val half = with(LocalDensity.current) { HUB_SIZE.toPx() / 2f }
+    val centre = rememberReachPoint(phase.layout.centre, motionMillis)
     GlassSurface(
-        modifier = Modifier.offset { phase.layout.centre.toTopLeft(half) }.size(HUB_SIZE),
+        modifier = Modifier.offset { centre.toTopLeft(half) }.size(HUB_SIZE),
         weight = GlassWeight.Thin,
         shape = CircleShape,
     ) {
