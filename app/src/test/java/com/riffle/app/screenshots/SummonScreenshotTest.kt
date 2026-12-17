@@ -18,7 +18,6 @@ import com.riffle.app.launcher.summon.SummonReadoutCard
 import com.riffle.app.launcher.summon.SummonRing
 import com.riffle.app.launcher.summon.SummonRingLook
 import com.riffle.app.launcher.summon.SummonRingModel
-import com.riffle.app.launcher.summon.SummonScreen
 import com.riffle.app.launcher.summon.summonReadout
 import com.riffle.app.launcher.summon.summonReadoutPlacement
 import com.riffle.app.launcher.widgets.EmptyHomeWidgetViewFactory
@@ -151,23 +150,6 @@ class SummonScreenshotTest {
         composeRule.captureScreen()
     }
 
-    @Test
-    @Config(qualifiers = ScreenshotDevices.TABLETOP_FOLDABLE)
-    fun foldedHalfwayTheReadoutStandsAboveTheFoldAndTheRingBelow() {
-        composeRule.setContent {
-            ScreenshotBackdrop {
-                OpenRing(
-                    aim = 0,
-                    favouritesOpen = false,
-                    dockAim = null,
-                    centreFraction = 0.75f,
-                    fold = SummonFold.Tabletop(foldTopDp = 410, foldBottomDp = 430),
-                )
-            }
-        }
-        composeRule.captureScreen()
-    }
-
     @Composable
     private fun OpenRing(
         aim: Int?,
@@ -185,12 +167,11 @@ class SummonScreenshotTest {
             val radius = with(density) { 108.dp.toPx() }
             val half = with(density) { 28.dp.toPx() }
             val centre = RingPoint(width * centreXFraction, height * centreFraction)
-            val screen = SummonScreen(height, fold, density.density)
             val ring =
                 SummonRingGeometry.layout(
                     centre = centre,
                     count = model.level(emptyList()).size,
-                    bounds = RingBounds(half, (screen.foldBottomPx ?: 0f) + half, width - half, height - half),
+                    bounds = RingBounds(half, half, width - half, height - half),
                     radius = radius,
                     clearance = with(density) { 34.dp.toPx() },
                 )
@@ -221,7 +202,6 @@ class SummonScreenshotTest {
                         area =
                             SummonReadoutArea(
                                 summonReadoutPlacement(centre, height, fold, density.density),
-                                screen.foldTopFraction,
                             ),
                         live = live,
                         showHint = true,

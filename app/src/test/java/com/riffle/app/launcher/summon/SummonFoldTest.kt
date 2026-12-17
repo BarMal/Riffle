@@ -35,19 +35,27 @@ class SummonFoldTest {
     }
 
     @Test
-    fun tabletopSplitsAtTheFoldWithTheRingBelow() {
+    fun aHalfFoldedScreenWithAHorizontalHingeIsNotSplit() {
         val tabletop =
             AdaptiveStageWindowLayout(
-                widthDp = 840,
+                widthDp = 411,
                 heightDp = 700,
-                separatingHinges = listOf(AdaptiveStageHingeBounds(0, 340, 840, 360)),
+                separatingHinges = listOf(AdaptiveStageHingeBounds(0, 340, 411, 360)),
                 posture = AdaptiveStagePosture.TABLETOP,
             )
-        assertEquals(SummonFold.Tabletop(foldTopDp = 340, foldBottomDp = 360), summonFold(tabletop))
+        assertEquals(SummonFold.None, summonFold(tabletop))
+        assertEquals(SummonFold.SideBySide(splitDp = 420), summonFold(tabletop.copy(widthDp = 840)))
     }
 
     @Test
-    fun theReadoutTakesTheHalfAwayFromTheRingOrStandsAboveTheFold() {
+    fun aLandscapeSlabSplitsSideBySideAtItsMiddle() {
+        val landscape =
+            AdaptiveStageWindowLayout(widthDp = 914, heightDp = 411, posture = AdaptiveStagePosture.COMPACT)
+        assertEquals(SummonFold.SideBySide(splitDp = 457), summonFold(landscape))
+    }
+
+    @Test
+    fun theReadoutTakesTheHalfAwayFromTheRing() {
         val side = SummonFold.SideBySide(splitDp = 420)
         assertEquals(
             SummonReadoutPlacement.RIGHT_HALF,
@@ -56,15 +64,6 @@ class SummonFoldTest {
         assertEquals(
             SummonReadoutPlacement.LEFT_HALF,
             summonReadoutPlacement(RingPoint(1200f, 1500f), height = 2000f, fold = side, density = 2f),
-        )
-        assertEquals(
-            SummonReadoutPlacement.ABOVE_FOLD,
-            summonReadoutPlacement(
-                RingPoint(800f, 1000f),
-                height = 1400f,
-                fold = SummonFold.Tabletop(340, 360),
-                density = 2f,
-            ),
         )
         assertEquals(
             SummonReadoutPlacement.TOP,

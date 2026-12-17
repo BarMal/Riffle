@@ -99,7 +99,7 @@ internal fun SummonHome(
         val density = LocalDensity.current
         val screen = SummonScreen(with(density) { maxHeight.toPx() }, summonFold(windowLayout), density.density)
         val config =
-            rememberSummonGestureConfig(maxWidth, maxHeight, insets, settings.timings, settings.keepGesture, screen)
+            rememberSummonGestureConfig(maxWidth, maxHeight, insets, settings.timings, settings.keepGesture)
         val latest = rememberUpdatedState(SummonInputs(haptics, onAction, model, config))
         val controller =
             remember {
@@ -234,7 +234,6 @@ private fun SummonOpenRing(
             area =
                 SummonReadoutArea(
                     summonReadoutPlacement(open.layout.centre, screen.heightPx, screen.fold, screen.density),
-                    screen.foldTopFraction,
                 ),
             live = open.live || open.overReadout,
             showHint = state.launcherSettings.summon.showHints,
@@ -353,12 +352,11 @@ private fun rememberSummonGestureConfig(
     insets: PaddingValues,
     timings: SummonTimings,
     keep: SummonKeepGesture,
-    screen: SummonScreen,
 ): SummonGestureConfig {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val touchSlop = LocalViewConfiguration.current.touchSlop
-    return remember(width, height, insets, timings, keep, screen, density, layoutDirection, touchSlop) {
+    return remember(width, height, insets, timings, keep, density, layoutDirection, touchSlop) {
         with(density) {
             val half = SUMMON_SLOT_SIZE.toPx() / 2f
             SummonGestureConfig(
@@ -366,8 +364,7 @@ private fun rememberSummonGestureConfig(
                 bounds =
                     RingBounds(
                         left = insets.calculateLeftPadding(layoutDirection).toPx() + half,
-                        // Folded halfway, the fold is an edge: the ring stays on the lower half.
-                        top = maxOf(insets.calculateTopPadding().toPx(), screen.foldBottomPx ?: 0f) + half,
+                        top = insets.calculateTopPadding().toPx() + half,
                         right = width.toPx() - insets.calculateRightPadding(layoutDirection).toPx() - half,
                         bottom = height.toPx() - insets.calculateBottomPadding().toPx() - half,
                     ),
@@ -377,7 +374,6 @@ private fun rememberSummonGestureConfig(
                 pushThrough = PUSH_THROUGH.toPx(),
                 touchSlop = touchSlop,
                 keep = keep,
-                foldBottom = screen.foldBottomPx,
             )
         }
     }
