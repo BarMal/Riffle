@@ -93,7 +93,7 @@ class SummonRingEditorTest {
         // A text field in a dialog window never lets Compose go idle under Robolectric: step the clock by hand.
         composeRule.mainClock.autoAdvance = false
         composeRule.onNodeWithContentDescription("Empty, down").performClick()
-        composeRule.mainClock.advanceTimeByFrame()
+        repeat(SETTLE_FRAMES) { composeRule.mainClock.advanceTimeByFrame() }
         composeRule.onNodeWithText("Add here").assertExists()
     }
 
@@ -159,6 +159,8 @@ class SummonRingEditorTest {
     }
 
     private companion object {
+        const val SETTLE_FRAMES = 12
+
         fun app(name: String) = AppIdentity(AppPackageName("pkg.$name"), AppActivityName("pkg.$name.Main"))
 
         val mail = app("mail")
