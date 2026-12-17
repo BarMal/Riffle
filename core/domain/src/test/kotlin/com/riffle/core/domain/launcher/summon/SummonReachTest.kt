@@ -249,19 +249,51 @@ class SummonReachTest {
     }
 
     @Test
-    fun `pushing through back goes up one level and re-centres again`() {
+    fun `pushing through back puts the ring back where that level was`() {
         val r = opened()
         val inside = toward(2, 400f)
         r.move(inside)
         r.move(at(180f, 100f, inside))
-        val finger = at(180f, 140f, inside)
-        r.move(finger)
+        r.move(at(180f, 140f, inside))
         assertEquals(emptyList(), r.ring.path)
         assertEquals(emptyList(), r.ring.entryPositions)
-        assertEquals(finger, r.ring.centre)
+        assertEquals(centre, r.ring.centre)
+        assertEquals(centre, r.ring.layout.centre)
+        assertEquals(emptyList(), r.ring.centres)
         assertTrue(SummonReachEffect.WentBack(emptyList()) in r.effects)
-        assertEquals(SummonReachEffect.Recentred(finger), r.effects.last())
-        assertNull(r.ring.aim)
+        assertEquals(SummonReachEffect.Recentred(centre), r.effects.last())
+    }
+
+    @Test
+    fun `after back nothing is pushed through until the finger has come back in`() {
+        val r = opened()
+        val inside = toward(2, 400f)
+        r.move(inside)
+        r.move(at(180f, 100f, inside))
+        // Back leaves the finger 260 from the level's centre, still out past the item it came through.
+        r.move(at(180f, 140f, inside))
+        assertEquals(false, r.ring.armed)
+        r.move(toward(2, 300f))
+        assertEquals(emptyList(), r.ring.path)
+        assertEquals(2, r.ring.aim)
+        // Coming back in arms it again, and the same push goes in as it did the first time.
+        r.move(toward(2, 60f))
+        assertEquals(true, r.ring.armed)
+        r.move(toward(2, 400f))
+        assertEquals(listOf(2), r.ring.path)
+    }
+
+    @Test
+    fun `going in and straight back ends with the thumb where it started`() {
+        val r = opened()
+        val inside = toward(2, 400f)
+        r.move(inside)
+        r.move(at(180f, 100f, inside))
+        // The thumb travels back as far as it went in.
+        r.move(at(180f, 400f, inside))
+        assertEquals(centre, r.ring.centre)
+        assertTrue(r.ring.centre.distanceTo(r.ring.finger) < 1f)
+        assertEquals(true, r.ring.armed)
     }
 
     @Test

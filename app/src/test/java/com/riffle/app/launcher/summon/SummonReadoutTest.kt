@@ -165,4 +165,18 @@ class SummonReadoutTest {
         val over = locked.copy(overReadout = true)
         assertEquals(SummonReadoutHint.RELEASE_TO_KEEP, summonReadout(over, model, rest)!!.hint)
     }
+
+    @Test
+    fun theReachCardSitsJustAboveTheRingAndBelowOnlyWhenTheRingIsHeldHigh() {
+        // A ring low on the screen, where a thumb holds it: the card's bottom edge is the ring's top.
+        assertEquals(
+            SummonReadoutAnchor(above = true, edge = 1100f),
+            summonReadoutAnchor(RingPoint(500f, 1500f), reach = 400f, height = 2000f),
+        )
+        // Held high, there is no room above, so the card's top edge is the ring's bottom.
+        assertEquals(
+            SummonReadoutAnchor(above = false, edge = 900f),
+            summonReadoutAnchor(RingPoint(500f, 500f), reach = 400f, height = 2000f),
+        )
+    }
 }

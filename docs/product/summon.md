@@ -35,10 +35,15 @@ A *move* is one aim: a slide to a position, ended by a push through or by lettin
 | Lets go on a category, on Back, or in the centre | The ring closes. Nothing else happens. |
 | Lets go without ever having left the centre, at the top level | The Summon menu (Settings, Search, leave Summon), as today. |
 | Pushes through an item that holds more | Its level opens and the ring re-centres on the thumb. |
-| Pushes through Back | The level above opens and the ring re-centres on the thumb. |
+| Pushes through Back | The level above opens where it was before, so a thumb that comes straight back ends where it started. |
 
 When the ring re-centres, it is drawn under the thumb again. Near a screen edge it stops at the edge, and the thumb's
 dot shows where the thumb really is; aiming is always measured from the thumb.
+
+Going Back does not re-centre on the thumb: each level remembers where it was drawn, and Back puts the ring there
+again. Going in moves the thumb out by one push and coming back moves it in by one, so the hand does not creep across
+the screen. If the thumb is still far out after Back (it wandered inside the level), nothing is pushed through until it
+has come back in towards the centre.
 
 ### Levels
 
@@ -85,7 +90,9 @@ With the prototype's 53 sample apps, Categories puts about 37 apps at three move
 
 ## The card
 
-The card names what letting go will do.
+The card names what letting go will do. It sits just above the ring, where the eye already is, clear of the outer
+ring; below the ring only when the ring is held too high to leave room above. Split side by side, it keeps the half
+the ring is not in.
 
 - **Ring open at the top level, nothing aimed:** nothing changes. Home's header (clock, glance) stays, moved clear of
   the ring, and no card shows.
@@ -94,6 +101,10 @@ The card names what letting go will do.
 
 Kept cards (push through and let go to keep a card open) and rest-to-lock are retired with the dwell timers. What is
 live (now playing, a running timer, navigation) shows on Home's own header and in the Stream, which already own it.
+
+Every item on the ring is the same size, the icon size chosen in Settings. Anything that is one app's icon (an app, an
+app's shortcut) is drawn bare; anything else (a folder, All apps, Back, More, a glance) is a glyph on a glass disc of
+that size.
 
 ## Editing
 

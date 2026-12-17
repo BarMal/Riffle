@@ -245,10 +245,14 @@ internal fun DockSlotStrip(
 
     // A scrolling run's viewport holds its whole icons to the pixel: the icons and the gaps are laid out at rounded
     // pixel sizes, which a viewport given in dp would miss by a few pixels and clip the last icon with.
+    // Only a run longer than its viewport scrolls. One that fits is laid out as it is: its icons and gaps, each rounded
+    // to whole pixels, can come out a pixel or two longer than the viewport's dp, which would otherwise be enough to
+    // make a run that fits drag and bounce.
+    val scrolls = !inline && dockPinnedRunScrolls(renderedSlotCount, slotMetrics, contentViewportMainAxisDp)
     val viewportDp =
         if (inline) {
             contentMainAxisDp
-        } else if (dockPinnedRunScrolls(renderedSlotCount, slotMetrics, contentViewportMainAxisDp)) {
+        } else if (scrolls) {
             with(strideDensity) {
                 val spacingPx = slotMetrics.itemSpacingDp.dp.roundToPx()
                 val strideDp = (slotMetrics.iconSizeDp + slotMetrics.itemSpacingDp).coerceAtLeast(1)
@@ -264,7 +268,7 @@ internal fun DockSlotStrip(
             Modifier
                 .dockRunSize(runsHorizontally, viewportDp)
                 .then(
-                    if (inline) {
+                    if (!scrolls) {
                         Modifier
                     } else {
                         Modifier
@@ -283,7 +287,7 @@ internal fun DockSlotStrip(
             modifier =
                 Modifier
                     .dockRunSize(runsHorizontally, contentMainAxisDp)
-                    .then(if (inline) Modifier else Modifier.dockRunScroll(runsHorizontally, scrollState)),
+                    .then(if (scrolls) Modifier.dockRunScroll(runsHorizontally, scrollState) else Modifier),
             itemSpacingDp = slotMetrics.itemSpacingDp,
         ) {
             repeat(renderedSlotCount) { index ->

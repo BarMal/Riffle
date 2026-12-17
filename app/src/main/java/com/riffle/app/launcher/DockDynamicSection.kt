@@ -96,6 +96,7 @@ internal fun DockDynamicSection(
     val iconSizeDp = dockDynamicEntryExtentDp()
     val spacingDp = slotMetrics.itemSpacingDp
     val scrollState = rememberScrollState()
+    val overflows = dockDynamicOverflows(entries.size, iconSizeDp, spacingDp, dividerBeforeIndex != null, mainAxisDp)
     if (!inline) {
         ScrollSelectedEntryIntoView(
             selectedIndex = entries.indexOfFirst(DockDynamicEntry::isSelected),
@@ -109,13 +110,7 @@ internal fun DockDynamicSection(
     val runModifier =
         Modifier
             .testTag(DOCK_DYNAMIC_SECTION_TEST_TAG)
-            .then(
-                when {
-                    inline -> Modifier
-                    runsHorizontally -> Modifier.width(mainAxisDp.dp).horizontalScroll(scrollState)
-                    else -> Modifier.height(mainAxisDp.dp).verticalScroll(scrollState)
-                },
-            )
+            .then(dockDynamicRunModifier(inline, overflows, runsHorizontally, mainAxisDp, scrollState))
     val tiles: @Composable () -> Unit = {
         entries.forEachIndexed { index, entry ->
             if (index == dividerBeforeIndex) DockSectionDivider(runsHorizontally = runsHorizontally)
@@ -462,3 +457,20 @@ private fun DynamicEntryMenu(
         }
     ShortcutContextMenu(expanded = expanded, items = items, onDismissRequest = onDismiss, onAction = onAction)
 }
+
+/** The section's extent along the dock, scrolling only when its tiles overflow it; nothing when carried inline. */
+@Composable
+private fun dockDynamicRunModifier(
+    inline: Boolean,
+    overflows: Boolean,
+    runsHorizontally: Boolean,
+    mainAxisDp: Int,
+    scrollState: ScrollState,
+): Modifier =
+    when {
+        inline -> Modifier
+        runsHorizontally && overflows -> Modifier.width(mainAxisDp.dp).horizontalScroll(scrollState)
+        runsHorizontally -> Modifier.width(mainAxisDp.dp)
+        overflows -> Modifier.height(mainAxisDp.dp).verticalScroll(scrollState)
+        else -> Modifier.height(mainAxisDp.dp)
+    }
