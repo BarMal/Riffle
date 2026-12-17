@@ -2,9 +2,11 @@ package com.riffle.app.launcher
 
 import com.riffle.core.domain.launcher.apps.AppIdentity
 import com.riffle.core.domain.launcher.summon.SUMMON_POSITION_COUNT
+import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonFeel
 import com.riffle.core.domain.launcher.summon.SummonPositions
 import com.riffle.core.domain.launcher.summon.SummonSlot
+import com.riffle.core.domain.launcher.summon.SummonTimings
 import com.riffle.core.domain.launcher.summon.SummonUsageRank
 import org.json.JSONArray
 import org.json.JSONObject
@@ -63,3 +65,30 @@ internal fun JSONObject.toUsageRank(): SummonUsageRank {
             .toMap()
     return SummonUsageRank(optLong("takenAtMillis", SummonUsageRank.EMPTY.takenAtMillis), launches)
 }
+
+/** The enum constant named under [key]; [default] when it is missing or not a name this build knows. */
+internal inline fun <reified E : Enum<E>> JSONObject.optEnum(
+    key: String,
+    default: E,
+): E = enumValues<E>().firstOrNull { it.name == optString(key) } ?: default
+
+/** The collection ids listed under [key]; null when the key is missing. */
+internal fun JSONObject.optCollectionIds(key: String): List<SummonCollectionId>? =
+    optJSONArray(key)?.let { array ->
+        (0 until array.length())
+            .mapNotNull { array.optString(it).takeIf(String::isNotBlank) }
+            .map(::SummonCollectionId)
+    }
+
+/** The stored timings, each missing one taken from [defaults]; all of [defaults] when nothing was stored. */
+internal fun JSONObject?.toTimings(defaults: SummonTimings): SummonTimings =
+    if (this == null) {
+        defaults.clamped()
+    } else {
+        SummonTimings(
+            armMillis = optInt("armMillis", defaults.armMillis),
+            previewMillis = optInt("previewMillis", defaults.previewMillis),
+            acceptMillis = optInt("acceptMillis", defaults.acceptMillis),
+            slideMillis = optInt("slideMillis", defaults.slideMillis),
+        ).clamped()
+    }

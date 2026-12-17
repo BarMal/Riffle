@@ -4,16 +4,11 @@ import com.riffle.core.domain.launcher.glance.GlanceWidgetKind
 import com.riffle.core.domain.launcher.home.LauncherItemId
 import com.riffle.core.domain.launcher.icons.IconPackDrawableRef
 import com.riffle.core.domain.launcher.summon.SUMMON_ICON_SIZE_DP_RANGE
-import com.riffle.core.domain.launcher.summon.SummonAllAppsLayout
-import com.riffle.core.domain.launcher.summon.SummonCategoryOrder
 import com.riffle.core.domain.launcher.summon.SummonCollection
 import com.riffle.core.domain.launcher.summon.SummonCollectionId
-import com.riffle.core.domain.launcher.summon.SummonDockMode
 import com.riffle.core.domain.launcher.summon.SummonHeader
-import com.riffle.core.domain.launcher.summon.SummonKeepGesture
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonSlot
-import com.riffle.core.domain.launcher.summon.SummonTimings
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -71,7 +66,6 @@ internal fun JSONObject.toSummonSettings(defaults: SummonSettings): SummonSettin
         } else {
             (0 until slotArray.length()).mapNotNull { index -> slotArray.optJSONObject(index)?.toSummonSlot() }
         }
-    val timings = optJSONObject("timings")
     val collectionArray = optJSONArray("collections")
     return SummonSettings(
         slots = slots,
@@ -82,33 +76,15 @@ internal fun JSONObject.toSummonSettings(defaults: SummonSettings): SummonSettin
         header = optJSONObject("header")?.toSummonHeader() ?: defaults.header,
         showHints = optBoolean("showHints", defaults.showHints),
         iconSizeDp = optInt("iconSizeDp", defaults.iconSizeDp).coerceIn(SUMMON_ICON_SIZE_DP_RANGE),
-        keepGesture =
-            SummonKeepGesture.entries.firstOrNull { it.name == optString("keepGesture") } ?: defaults.keepGesture,
-        dockMode = SummonDockMode.entries.firstOrNull { it.name == optString("dockMode") } ?: defaults.dockMode,
+        keepGesture = optEnum("keepGesture", defaults.keepGesture),
+        dockMode = optEnum("dockMode", defaults.dockMode),
         dockShown = optBoolean("dockShown", defaults.dockShown),
-        timings =
-            SummonTimings(
-                armMillis = timings?.optInt("armMillis", defaults.timings.armMillis) ?: defaults.timings.armMillis,
-                previewMillis =
-                    timings?.optInt("previewMillis", defaults.timings.previewMillis) ?: defaults.timings.previewMillis,
-                acceptMillis =
-                    timings?.optInt("acceptMillis", defaults.timings.acceptMillis) ?: defaults.timings.acceptMillis,
-                slideMillis =
-                    timings?.optInt("slideMillis", defaults.timings.slideMillis) ?: defaults.timings.slideMillis,
-            ).clamped(),
+        timings = optJSONObject("timings").toTimings(defaults.timings),
         positions = optJSONObject("positions")?.toPositions() ?: defaults.positions,
         feel = optJSONObject("feel")?.toFeel(defaults.feel) ?: defaults.feel,
-        allAppsLayout =
-            SummonAllAppsLayout.entries.firstOrNull { it.name == optString("allAppsLayout") }
-                ?: defaults.allAppsLayout,
-        categoryOrder =
-            SummonCategoryOrder.entries.firstOrNull { it.name == optString("categoryOrder") }
-                ?: defaults.categoryOrder,
-        categoryRoots =
-            optJSONArray("categoryRoots")?.let { array ->
-                (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }
-                    .map(::SummonCollectionId)
-            } ?: defaults.categoryRoots,
+        allAppsLayout = optEnum("allAppsLayout", defaults.allAppsLayout),
+        categoryOrder = optEnum("categoryOrder", defaults.categoryOrder),
+        categoryRoots = optCollectionIds("categoryRoots") ?: defaults.categoryRoots,
         usageRank = optJSONObject("usageRank")?.toUsageRank() ?: defaults.usageRank,
         coachShown = optBoolean("coachShown", defaults.coachShown),
         reach = optBoolean("reach", defaults.reach),
