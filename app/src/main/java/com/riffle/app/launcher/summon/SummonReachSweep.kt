@@ -65,7 +65,8 @@ internal fun reachTurnProgress(
     progress: Float,
 ): Float {
     val start = turn / (SWEEP_POSITIONS - 1f) * (1f - SWEEP_SPAN)
-    return ((progress - start) / SWEEP_SPAN).coerceIn(0f, 1f)
+    // A finished sweep is whole for every item, whatever the rounding of the last one's start.
+    return if (progress >= 1f) 1f else ((progress - start) / SWEEP_SPAN).coerceIn(0f, 1f)
 }
 
 /**
