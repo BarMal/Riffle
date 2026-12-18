@@ -1,5 +1,6 @@
 package com.riffle.app.launcher.summon
 
+import androidx.compose.foundation.shape.CircleShape
 import com.riffle.app.launcher.LauncherHapticEvent
 import com.riffle.app.launcher.LauncherShellAction
 import com.riffle.core.domain.launcher.apps.AppActivityName
@@ -8,6 +9,7 @@ import com.riffle.core.domain.launcher.apps.AppPackageName
 import com.riffle.core.domain.launcher.apps.AppShortcut
 import com.riffle.core.domain.launcher.apps.AppShortcutId
 import com.riffle.core.domain.launcher.glance.GlanceWidgetKind
+import com.riffle.core.domain.launcher.icons.IconShape
 import com.riffle.core.domain.launcher.summon.RingBounds
 import com.riffle.core.domain.launcher.summon.RingPoint
 import com.riffle.core.domain.launcher.summon.SummonReachCard
@@ -83,15 +85,30 @@ class SummonReachModelTest {
     }
 
     @Test
-    fun aCategoryMadeFromAStoreCategoryHasThatCategorysSymbol() {
+    fun aCollectionWearsTheSymbolOfTheCategoryItWasMadeFromOrIsNamedAfter() {
         assertEquals("game", summonCategoryKey("category-Game"))
         assertNull(summonCategoryKey("work"))
-        // Every category the Library ranks, and the rest, has a symbol; a collection of the user's own has none.
+        // Every category the Library ranks, and the rest, has a symbol.
         val ranked = listOf("Social", "Productivity", "Audio", "Video", "Image", "Game", "News", "Maps", "other")
-        ranked.forEach { assertEquals(true, summonCategorySymbol("category-$it") != null) }
+        ranked.forEach { assertEquals(true, summonCategorySymbol("category-$it", it) != null) }
         assertEquals(ranked.map(String::lowercase).toSet(), SUMMON_SYMBOL_CATEGORIES)
-        assertNull(summonCategorySymbol("work"))
-        assertNull(summonCategorySymbol("category-Finance"))
+        // A collection of the user's own is the same thing: its name says what it is about.
+        assertEquals("game", summonCategoryNamed("Games"))
+        assertEquals("audio", summonCategoryNamed("My music"))
+        assertNull(summonCategoryNamed("Gamekeeper"))
+        val controller = summonCategorySymbol("category-Game", "Game")
+        assertEquals(controller, summonCategorySymbol("c-17", "Games"))
+        // A store category with no symbol of its own goes by its name too.
+        assertEquals(controller, summonCategorySymbol("category-Arcade", "Games"))
+        assertNull(summonCategorySymbol("c-18", "Banking"))
+    }
+
+    @Test
+    fun theRingsDiscsFollowTheChosenIconShape() {
+        assertEquals(CircleShape, summonDiscShape(IconShape.SYSTEM))
+        IconShape.entries.filter { it != IconShape.SYSTEM }.forEach { shape ->
+            assertEquals(true, summonDiscShape(shape) != CircleShape)
+        }
     }
 
     @Test

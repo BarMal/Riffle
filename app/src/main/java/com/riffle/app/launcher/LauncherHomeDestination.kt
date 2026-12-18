@@ -51,6 +51,7 @@ import com.riffle.app.launcher.stream.StreamDestination
 import com.riffle.app.launcher.stream.StreamDockLink
 import com.riffle.app.launcher.stream.StreamHost
 import com.riffle.app.launcher.summon.LocalSummonCategorySymbols
+import com.riffle.app.launcher.summon.LocalSummonIconShape
 import com.riffle.app.launcher.summon.LocalSummonImages
 import com.riffle.app.launcher.summon.SummonHome
 import com.riffle.core.domain.launcher.HomeRoleStatus
@@ -402,6 +403,7 @@ private fun HomeDestinationContent(
                         LocalGridFade provides column.fade.takeIf { homeBehind },
                         LocalSummonImages provides (stream?.imageLoader ?: NoExpressionImageLoader),
                         LocalSummonCategorySymbols provides state.launcherSettings.summon.categorySymbols,
+                        LocalSummonIconShape provides state.launcherSettings.icons.shape,
                     ) {
                         key(plan.currentMode, features.homeMode, features.summon) {
                             if (features.summon) {

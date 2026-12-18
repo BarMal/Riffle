@@ -85,7 +85,7 @@ private fun FolderGlyph(
     size: Dp,
 ) {
     val icon = folder.icon?.let { rememberPackIcon(rememberAppIconPipeline(), it, FOLDER_PACK_ICON_PX) }
-    val symbol = if (LocalSummonCategorySymbols.current) summonCategorySymbol(folder.id) else null
+    val symbol = if (LocalSummonCategorySymbols.current) summonCategorySymbol(folder.id, folder.label) else null
     when {
         folder.id == ALL_APPS_ID -> AllAppsGlyph(size)
         icon != null -> Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(size))
