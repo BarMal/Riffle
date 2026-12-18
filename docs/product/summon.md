@@ -188,5 +188,5 @@ Each slice is one issue. The order matters only where stated.
 
 Marking menus (Kurtenbach and Buxton): eight directions are reliable for about two levels in one stroke. Multi-stroke
 marking menus (Zhao and Balakrishnan): re-centring between levels keeps eight directions accurate at three levels and
-uses less space, which is why each push re-centres. Pie menus (Hopkins): fixed positions are what make a radial menu
+uses less space, which is why each level is its own stroke from the same centre. Pie menus (Hopkins): fixed positions are what make a radial menu
 learnable. Pie Launcher and Niagara: a few favourites by position, everything else by the alphabet.
