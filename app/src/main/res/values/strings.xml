@@ -1552,7 +1552,7 @@
     <string name="settings_summon_header_home_widget">%1$s (from Home)</string>
     <string name="setting_summon_arm_time">Hold before the ring appears</string>
     <string name="setting_summon_preview_time">Rest before a card shows</string>
-    <string name="setting_summon_accept_time">Rest before a folder opens</string>
+    <string name="setting_summon_accept_time">Rest in the middle before going back</string>
     <string name="setting_summon_slide_time">Slide speed</string>
     <string name="setting_summon_timing_keywords">summon timing hold delay speed milliseconds haptic</string>
     <string name="setting_summon_timing_section">Timing</string>
@@ -1655,6 +1655,7 @@
     <string name="summon_menu_hint">Tip: hold anywhere instead of tapping to summon the ring.</string>
     <string name="summon_reach_all_apps">All apps</string>
     <string name="summon_reach_back">Back</string>
+    <string name="summon_reach_open">Open</string>
     <string name="summon_reach_more">More</string>
     <string name="summon_reach_item_description">%1$s, %2$s</string>
     <string name="summon_reach_back_description">Back, %1$s</string>
@@ -1669,12 +1670,12 @@
     <string name="summon_reach_dir_down_left">down and left</string>
     <string name="summon_reach_dir_left">left</string>
     <string name="summon_reach_dir_up_left">up and left</string>
-    <string name="summon_reach_hint_open_or_slide">Let go to open · slide out for its actions</string>
+    <string name="summon_reach_hint_open_or_slide">Let go to open · push through for its actions</string>
     <string name="summon_reach_hint_release_to_run">Let go to run</string>
     <string name="summon_reach_hint_run_or_push">Let go to run · push through for more</string>
     <string name="summon_reach_hint_push_to_open">Push through to open · let go to close</string>
     <string name="summon_reach_hint_push_to_go_back">Push through to go back · let go to close</string>
     <string name="summon_reach_hint_release_to_edit">Let go to edit</string>
     <string name="summon_reach_hint_push_for_all">Push through for all of its actions · let go to open</string>
-    <string name="summon_reach_hint_in_level">Aim at an item · push through Back to go up</string>
+    <string name="summon_reach_hint_in_level">Aim at an item · rest in the middle to go back</string>
 </resources>

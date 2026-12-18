@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -230,10 +229,6 @@ private fun PracticeSlot(
     place: Modifier,
 ) {
     when {
-        slot is SummonReachSlot.Back ->
-            PracticeDisc(aimed, place) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.settings_summon_practice_back))
-            }
         slot is SummonReachSlot.Item && slot.item.role == SummonReachRole.MORE ->
             PracticeDisc(aimed, place) {
                 Icon(Icons.Filled.MoreVert, stringResource(R.string.settings_summon_practice_more))

@@ -48,7 +48,7 @@ import kotlin.math.sin
 
 /**
  * The reach-through Summon ring over the stand-in wallpaper: open at the top with nothing aimed, an app aimed with
- * its outer ring and Edit under the thumb, inside a category with Back behind the thumb, the header moved clear of
+ * its outer ring and Edit under the thumb, inside a category and inside an app, the header moved clear of
  * a high ring, and the first-run coach.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -88,7 +88,7 @@ class SummonReachScreenshotTest {
     }
 
     @Test
-    fun insideACategoryTheHubAndBackAreDrawn() {
+    fun insideACategoryTheHubIsDrawn() {
         composeRule.setContent {
             ScreenshotBackdrop { OpenReach { centre, _ -> spec(centre, path = listOf(2), entries = listOf(2)) } }
         }
@@ -96,10 +96,10 @@ class SummonReachScreenshotTest {
     }
 
     @Test
-    fun aimingBackInsideACategoryNamesIt() {
+    fun insideAnAppItsFirstItemOpensItAndItsActionsFanOut() {
         composeRule.setContent {
             ScreenshotBackdrop {
-                OpenReach { centre, _ -> spec(centre, path = listOf(2), entries = listOf(2), aim = 6) }
+                OpenReach { centre, _ -> spec(centre, path = listOf(0), entries = listOf(0), aim = 0) }
             }
         }
         composeRule.captureScreen()
@@ -240,7 +240,7 @@ class SummonReachScreenshotTest {
             actions = actions.map { SummonEntry.Action(app(name), it, LauncherShellAction.OpenAppInfo(app(name))) },
         )
 
-        val words = SummonReachWords(back = "Back", more = "More")
+        val words = SummonReachWords(more = "More")
 
         val tools =
             SummonEntry.Folder(
@@ -264,7 +264,7 @@ class SummonReachScreenshotTest {
                     entryApp("camera"),
                     allApps,
                     entryApp("phone"),
-                ).map { it?.let(::reachOf) },
+                ).map { it?.let { entry -> reachOf(entry, "Open") } },
             )
     }
 }

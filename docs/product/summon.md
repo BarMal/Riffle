@@ -18,9 +18,11 @@ depends on waiting, and only what the user placed by hand can be reached.
    empty; editing one position never moves another. What the thumb learns stays true.
 3. **Reach through to go deeper.** Pushing through an item that holds more opens its level. Every level opens around
    the same centre, where the ring first opened, so each item has one place on the screen and the thumb stays home.
-4. **Back is behind you.** In any level below the top, the position opposite the one you came in by is Back.
+4. **Back is the middle.** In any level below the top, resting the thumb in the centre goes back up one level. Back
+   takes no position on the ring.
 5. **Every app in five moves.** One position, *All apps*, reaches every installed app.
-6. **Context is one ring further out.** An item's quick actions and its Edit sit on an outer ring beyond it.
+6. **Branches and leaves.** An app and a category are both branches: pushing through opens what is inside. An app's
+   first item is **Open**, followed by its quick actions. The way in and Edit sit on an outer ring beyond each item.
 
 A *move* is one aim: a slide to a position, ended by a push through or by letting go.
 
@@ -32,42 +34,49 @@ A *move* is one aim: a slide to a position, ended by a push through or by lettin
 | Moves before the ring opens | Not Summon: the swipe goes to Home's own gestures. |
 | Slides towards a position | That position is aimed and its card shows at once. No dwell. |
 | Lets go on an app, a shortcut or an action | It runs. |
-| Lets go on a category, on Back, or in the centre | The ring closes. Nothing else happens. |
+| Lets go on a category, or in the centre | The ring closes. Nothing else happens. |
 | Lets go without ever having left the centre, at the top level | The Summon menu (Settings, Search, leave Summon), as today. |
 | Pushes through an item that holds more | Its level opens around the same centre. |
-| Pushes through Back | The level above opens around the same centre. |
+| Rests in the centre of a level (450 ms by default, in Feel > Advanced) | The level above opens around the same centre. The hub fills while the thumb rests, and resting on goes up again. |
 
 The ring opens under the thumb and does not move for the rest of the gesture: every level is drawn around that
 centre, whole, its eight positions where they always are, and aim is always measured from it. A path is therefore a
 sequence of directions from one point. Near a screen edge the ring cannot sit under the thumb, so it opens just inside
 the edge.
 
-After going in or going Back the thumb is still out where it pushed. The position it is over is not aimed at until the
-thumb has left it, and nothing is pushed through until the thumb has come back in towards the centre; sweeping round to
-another item and letting go needs no return.
+After going in the thumb is still out where it pushed, and nothing is pushed through until it has come back in towards
+the centre; sweeping round to another item and letting go needs no return. In an app's level Open sits right where the
+thumb came in, already aimed, so pushing through an app and letting go opens it. In any other level the position under
+the thumb is not aimed at until the thumb has left it.
+
+Passing through the centre does nothing; only resting there goes back. Letting go on an app without pushing through
+still opens it.
 
 ### Levels
 
-- A level shows at most seven items plus Back. The eighth and later items sit behind a **More** item in the last place.
-- An app's own level (its quick actions, conversations, places) fans out from the direction you came in: first item
-  straight on, then alternately to each side.
-- An ordered level (letters, categories, apps in a category) runs clockwise from Back, so its order reads round the ring.
+- A level shows at most seven items. The eighth and later items sit behind a **More** item in the last place. The
+  position opposite the one you came in by stays empty.
+- An app's own level fans out from the direction you came in: **Open** straight on, then its quick actions
+  (conversations, places) alternately to each side.
+- An ordered level (letters, categories, apps in a category) runs clockwise from just past the empty position, so its
+  order reads round the ring.
 
 ### The outer ring
 
 Aiming at an item shows a small outer ring beyond it, dimmed until the thumb slides out to it.
 
-- **Straight on is clear for an app**, so overshooting and letting go still opens the app.
-- **Edit is one step anticlockwise of straight on**, in the same place for every app, category and shortcut. It opens
-  the ring editor at that position (or the category editor for a category inside *All apps*).
-- **Up to three quick actions** take the other places. An action with steps of its own (a conversation, a saved place)
-  runs on release, or opens its level when pushed through.
-- **An app with more than three** has an "All" chip straight on, which opens its full level.
-- **A category** still opens by pushing straight through; veering anticlockwise reaches Edit instead.
+- **Straight on, and anywhere clockwise of it, is the way in** for anything that holds more: an app, a category, More,
+  an action with steps of its own.
+- **Edit is one step anticlockwise of straight on**, in the same place for every app and category. It opens the ring
+  editor at that position (or the category editor for a category inside *All apps*).
 - **Out on the outer ring the item stays chosen**: sweeping sideways picks among its chips, not the neighbouring item.
   Sliding back in frees the aim.
 
 Quick actions belong to the app, so they follow it wherever it sits, including inside *All apps*.
+
+With Categories chosen and no categories made yet, *All apps* shows the suggested categories (nothing is stored until
+they are edited), so the choice shows on the ring at once.
+
 
 ## All apps
 
@@ -104,7 +113,7 @@ Kept cards (push through and let go to keep a card open) and rest-to-lock are re
 live (now playing, a running timer, navigation) shows on Home's own header and in the Stream, which already own it.
 
 Every item on the ring is the same size, the icon size chosen in Settings. Anything that is one app's icon (an app, an
-app's shortcut) is drawn bare; anything else (a folder, All apps, Back, More, a glance) is a glyph on a glass disc of
+app's shortcut) is drawn bare; anything else (a folder, All apps, More, a glance) is a glyph on a glass disc of
 that size.
 
 ## Editing

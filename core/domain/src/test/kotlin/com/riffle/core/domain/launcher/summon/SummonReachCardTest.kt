@@ -54,11 +54,6 @@ class SummonReachCardTest {
     }
 
     @Test
-    fun backIsNamedWhenAimed() {
-        assertEquals(SummonReachCard.OnBack, SummonReachCards.of(open(listOf(2), listOf(2), aim = 6), plan))
-    }
-
-    @Test
     fun itemsInsideALevelAreAimedByTheirPath() {
         val card = assertIs<SummonReachCard.Aimed>(SummonReachCards.of(open(listOf(2), listOf(2), aim = 7), plan))
         assertEquals(listOf(2, 0), card.path)
@@ -70,9 +65,9 @@ class SummonReachCardTest {
         val edit = assertIs<SummonReachCard.OnChip>(SummonReachCards.of(open(aim = 0, outer = true, chip = -1), plan))
         assertEquals(SummonOuterChip.Edit, edit.chip)
         assertEquals(SummonReachHint.RELEASE_TO_EDIT, edit.hint)
-        val child = assertIs<SummonReachCard.OnChip>(SummonReachCards.of(open(aim = 0, outer = true, chip = 1), plan))
-        assertSame(compose, child.child)
-        assertEquals(SummonReachHint.RELEASE_TO_RUN, child.hint)
+        val goIn = assertIs<SummonReachCard.OnChip>(SummonReachCards.of(open(aim = 0, outer = true, chip = 0), plan))
+        assertSame(maps, goIn.owner)
+        assertEquals(SummonReachHint.PUSH_TO_OPEN, goIn.hint)
     }
 
     @Test

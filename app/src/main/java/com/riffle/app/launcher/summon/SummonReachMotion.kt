@@ -24,6 +24,15 @@ internal fun summonReachMotionMillis(
     slideMillis: Int,
 ): Int = if (reducedMotion) 0 else slideMillis / MOTION_DIVISOR
 
+/**
+ * The ring's timings. [motionMillis]: how long it takes to fade a new level in (0 for no motion). [backMillis]: how
+ * long a rest in the hub takes to go back up, for the hub's fill.
+ */
+internal class SummonReachTiming(
+    val motionMillis: Int = 0,
+    val backMillis: Int = 0,
+)
+
 private fun <T> motionSpec(millis: Int): AnimationSpec<T> = if (millis <= 0) snap<T>() else tween<T>(millis)
 
 /** [target] followed over [millis] (immediately when 0): the ring's centre and slots slide when the ring re-centres. */

@@ -2,8 +2,9 @@ package com.riffle.core.domain.launcher.summon
 
 /**
  * Pixel sizes and timings for the reach-through gesture. [deadZone]: the centre radius where nothing is aimed.
- * [pushThrough]: how far from the centre the finger goes to push through an item (or Back). [touchSlop]: how far a
- * press may wander before the ring arms and still count as a hold. [outerRadius]: the outer ring's radius.
+ * [pushThrough]: how near the centre the finger comes back before it can push into another level. [touchSlop]: how
+ * far a press may wander before the ring arms and still count as a hold. [outerRadius]: the outer ring's radius.
+ * [backMillis]: how long the finger rests in the centre of a level before the ring goes back up one.
  */
 data class SummonReachConfig(
     val armMillis: Int,
@@ -15,7 +16,10 @@ data class SummonReachConfig(
     val touchSlop: Float,
     val outerRadius: Float,
     val hysteresisDegrees: Float = DEFAULT_HYSTERESIS_DEGREES,
+    val backMillis: Int = DEFAULT_BACK_MILLIS,
 )
+
+const val DEFAULT_BACK_MILLIS: Int = 450
 
 sealed interface SummonReachEvent {
     data class Down(
@@ -55,7 +59,8 @@ sealed interface SummonReachPhase {
      * [outer] the finger is out on the outer ring, the aim is locked, and [chip] is the offset (-2..2) under it.
      * Every level is drawn around the same [centre]. [armed] is false after going in or back, while the finger is still
      * out where it pushed: nothing is pushed through until it has come back in. [mute] is the position the finger
-     * already sat on when a level opened: it is not aimed at until the finger has left it.
+     * already sat on when a level opened: it is not aimed at until the finger has left it. [restSince] is when the
+     * finger came to rest in the centre of a level below the top; resting there long enough goes back up one.
      */
     data class Open(
         val centre: RingPoint,
@@ -69,6 +74,7 @@ sealed interface SummonReachPhase {
         val leftCentre: Boolean = false,
         val armed: Boolean = true,
         val mute: Int? = null,
+        val restSince: Long? = null,
     ) : SummonReachPhase
 }
 
@@ -132,8 +138,8 @@ data class SummonReachStep(
 
 /**
  * The reach-through Summon gesture as a pure reducer: press, hold to arm, aim by direction, push through to go deeper
- * (every level opens around the same centre), slide out onto an item's outer ring for its actions and Edit, release
- * to commit. Arming is the only thing that waits on time.
+ * (every level opens around the same centre), slide out onto an item's outer ring to go in or to Edit, rest in the
+ * centre to go back up, release to commit. Arming and resting in the centre are the only things that wait on time.
  */
 object SummonReach {
     fun reduce(
@@ -150,11 +156,16 @@ object SummonReach {
             is SummonReachEvent.Up -> up(phase, tree)
         }
 
-    /** When the UI should send the next [SummonReachEvent.Tick]: only while a press waits to arm. */
+    /** When the UI should send the next [SummonReachEvent.Tick]: while a press waits to arm, or rests in the centre. */
     fun nextDeadline(
         phase: SummonReachPhase,
         config: SummonReachConfig,
-    ): Long? = (phase as? SummonReachPhase.Pending)?.let { it.downAtMillis + config.armMillis }
+    ): Long? =
+        when (phase) {
+            SummonReachPhase.Idle -> null
+            is SummonReachPhase.Pending -> phase.downAtMillis + config.armMillis
+            is SummonReachPhase.Open -> phase.restSince?.let { it + config.backMillis }
+        }
 
     /** The ring drawn around [centre]: eight positions clockwise from the top, kept inside the bounds. */
     internal fun layoutAround(
@@ -181,21 +192,32 @@ object SummonReach {
         now: Long,
         config: SummonReachConfig,
     ): SummonReachStep =
-        if (phase is SummonReachPhase.Pending && now - phase.downAtMillis >= config.armMillis) {
-            val centre = SummonReachCentre.within(phase.origin, config)
-            val open =
-                SummonReachPhase.Open(
-                    centre = centre,
-                    path = emptyList(),
-                    entryPositions = emptyList(),
-                    layout = layoutAround(centre, config),
-                    finger = phase.origin,
-                    mute = SummonReachCentre.positionUnder(centre, phase.origin, config),
-                )
-            SummonReachStep(open, listOf(SummonReachEffect.Armed))
-        } else {
-            SummonReachStep(phase)
+        when (phase) {
+            SummonReachPhase.Idle -> SummonReachStep(phase)
+            is SummonReachPhase.Pending ->
+                if (now - phase.downAtMillis >= config.armMillis) arm(phase, config) else SummonReachStep(phase)
+            is SummonReachPhase.Open -> {
+                val rested = phase.restSince?.let { now - it >= config.backMillis } ?: false
+                if (rested) SummonReachMove.back(phase, now, config) else SummonReachStep(phase)
+            }
         }
+
+    private fun arm(
+        phase: SummonReachPhase.Pending,
+        config: SummonReachConfig,
+    ): SummonReachStep {
+        val centre = SummonReachCentre.within(phase.origin, config)
+        val open =
+            SummonReachPhase.Open(
+                centre = centre,
+                path = emptyList(),
+                entryPositions = emptyList(),
+                layout = layoutAround(centre, config),
+                finger = phase.origin,
+                mute = SummonReachCentre.positionUnder(centre, phase.origin, config),
+            )
+        return SummonReachStep(open, listOf(SummonReachEffect.Armed))
+    }
 
     private fun move(
         phase: SummonReachPhase,
@@ -214,7 +236,7 @@ object SummonReach {
                 } else {
                     SummonReachStep(phase)
                 }
-            is SummonReachPhase.Open -> SummonReachMove.move(phase, event.point, config, SummonReachLevels(tree))
+            is SummonReachPhase.Open -> SummonReachMove.move(phase, event, config, SummonReachLevels(tree))
         }
 
     private fun up(

@@ -27,10 +27,8 @@ class SummonReachHeaderTest {
     }
 
     @Test
-    fun backAndMoreHaveTheirOwnGlyphs() {
-        val back = SummonEntry.Folder("back", "Back", emptyList())
+    fun moreHasItsOwnGlyph() {
         val tools = SummonEntry.Folder("tools", "Tools", emptyList())
-        assertEquals(true, summonReachGlyph(back) != null)
         assertEquals(true, summonReachGlyph(SummonEntry.Folder("more", "More", emptyList())) != null)
         assertEquals(null, summonReachGlyph(tools))
     }

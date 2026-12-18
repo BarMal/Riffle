@@ -14,17 +14,18 @@ internal class SummonReachTarget(
 internal object SummonReachMove {
     fun move(
         phase: SummonReachPhase.Open,
-        finger: RingPoint,
+        event: SummonReachEvent.Move,
         config: SummonReachConfig,
         levels: SummonReachLevels,
     ): SummonReachStep {
+        val finger = event.point
         val distance = phase.centre.distanceTo(finger)
         val slots = levels.slots(phase.path, phase.entryPositions)
         val locked = phase.outer && distance >= SummonOuterRing.leaveDistance(config.radius)
         val picked = if (locked) phase.aim else pick(phase, finger, distance, slots, config)
         val mute = phase.mute?.takeIf { it == picked }
         val aim = picked.takeIf { mute == null }
-        val target = targetAt(phase.path, slots, aim, levels)
+        val target = targetAt(slots, aim)
         val outer =
             locked ||
                 (target != null && target.chips.isNotEmpty() && distance > SummonOuterRing.enterDistance(config.radius))
@@ -38,23 +39,30 @@ internal object SummonReachMove {
                 chip = chip,
                 leftCentre = phase.leftCentre || distance >= config.deadZone,
                 armed = phase.armed || SummonReachCentre.near(phase.centre, finger, config),
+                restSince = restSince(phase, distance, event.atMillis, config),
             )
+        val goesIn = next.armed && target != null && chip != null && target.chips[chip] == SummonOuterChip.GoIn
         val effects = effectsOf(phase, next)
-        val slot = aim?.let { slots[it] }
-        return transition(Reached(next, slot, target, distance, effects), config, levels)
+        return if (goesIn) {
+            enter(
+                next,
+                checkNotNull(target),
+                effects,
+                config,
+                levels,
+            )
+        } else {
+            SummonReachStep(next, effects)
+        }
     }
 
-    /** The chips of the item with [step] in the level at [path]. */
-    fun chipsOf(
-        path: List<Int>,
-        step: Int,
-        item: SummonReachItem,
-        levels: SummonReachLevels,
-    ): Map<Int, SummonOuterChip> {
-        val fans = item.role == SummonReachRole.APP || item.role == SummonReachRole.ACTION
-        val children = if (fans) levels.childrenOf(path + step) else emptyList()
-        return SummonOuterRing.chipsFor(item, children)
-    }
+    /** Since when the finger has rested in the centre of a level below the top; null anywhere else. */
+    private fun restSince(
+        phase: SummonReachPhase.Open,
+        distance: Float,
+        atMillis: Long,
+        config: SummonReachConfig,
+    ): Long? = if (phase.path.isEmpty() || distance >= config.deadZone) null else phase.restSince ?: atMillis
 
     private fun pick(
         phase: SummonReachPhase.Open,
@@ -74,15 +82,11 @@ internal object SummonReachMove {
     }
 
     private fun targetAt(
-        path: List<Int>,
         slots: List<SummonReachSlot>,
         aim: Int?,
-        levels: SummonReachLevels,
     ): SummonReachTarget? {
         val slot = aim?.let { slots[it] } as? SummonReachSlot.Item
-        return slot?.let {
-            SummonReachTarget(checkNotNull(aim), it.step, it.item, chipsOf(path, it.step, it.item, levels))
-        }
+        return slot?.let { SummonReachTarget(checkNotNull(aim), it.step, it.item, SummonOuterRing.chipsFor(it.item)) }
     }
 
     private fun chipUnder(
@@ -92,83 +96,43 @@ internal object SummonReachMove {
     ): Int? {
         val angle = SummonRingGeometry.baseAngles(SummonReachLevels.POSITIONS)[target.position]
         val offset = SummonOuterRing.offsetOf(wrap(centre.degreesTo(finger) - angle))
-        return SummonOuterRing.chipAt(target.item, target.chips, offset)
-    }
-
-    /** Everything a move worked out, before deciding whether it also pushes through. */
-    private class Reached(
-        val phase: SummonReachPhase.Open,
-        val slot: SummonReachSlot?,
-        val target: SummonReachTarget?,
-        val distance: Float,
-        val effects: List<SummonReachEffect>,
-    ) {
-        val plain: SummonReachStep get() = SummonReachStep(phase, effects)
-    }
-
-    private fun transition(
-        reached: Reached,
-        config: SummonReachConfig,
-        levels: SummonReachLevels,
-    ): SummonReachStep {
-        val target = reached.target
-        val chip = reached.phase.chip?.let { target?.chips?.get(it) }
-        return when {
-            !reached.phase.armed -> reached.plain
-            reached.slot == SummonReachSlot.Back && reached.distance > config.pushThrough -> goBack(reached, config)
-            target == null -> reached.plain
-            chip == SummonOuterChip.GoIn || chip == SummonOuterChip.All -> enter(reached, listOf(target.step), config)
-            chip is SummonOuterChip.Child -> enterChild(reached, target, chip, config, levels)
-            target.chips.isEmpty() && target.item.childCount > 0 && reached.distance > config.pushThrough ->
-                enter(reached, listOf(target.step), config)
-            else -> reached.plain
-        }
-    }
-
-    private fun enterChild(
-        reached: Reached,
-        target: SummonReachTarget,
-        chip: SummonOuterChip.Child,
-        config: SummonReachConfig,
-        levels: SummonReachLevels,
-    ): SummonReachStep {
-        val child = levels.childrenOf(reached.phase.path + target.step).getOrNull(chip.index)
-        val far = reached.distance > SummonOuterRing.childDistance(config.outerRadius, config.radius)
-        return if (child != null && child.childCount > 0 && far) {
-            enter(reached, listOf(target.step, chip.index), config)
-        } else {
-            reached.plain
-        }
-    }
-
-    /** The level below, around the same centre: the thumb is out where it pushed, and comes back in to go on. */
-    private fun enter(
-        reached: Reached,
-        steps: List<Int>,
-        config: SummonReachConfig,
-    ): SummonReachStep {
-        val phase = reached.phase
-        val position = checkNotNull(phase.aim)
-        val path = phase.path + steps
-        val entries = phase.entryPositions + steps.map { position }
-        return SummonReachStep(level(phase, path, entries, config), reached.effects + SummonReachEffect.Entered(path))
-    }
-
-    /** Back to the level above, around the same centre. */
-    private fun goBack(
-        reached: Reached,
-        config: SummonReachConfig,
-    ): SummonReachStep {
-        val phase = reached.phase
-        val path = phase.path.dropLast(1)
-        val next = level(phase, path, phase.entryPositions.dropLast(1), config)
-        return SummonReachStep(next, reached.effects + SummonReachEffect.WentBack(path))
+        return SummonOuterRing.chipAt(target.chips, offset)
     }
 
     /**
-     * Another level of the same ring. The position the thumb is over is not aimed at until the thumb has left it, and
-     * nothing is pushed through until the thumb has come back in.
+     * The level inside [target], around the same centre. The thumb is out where it pushed: in a fan its first item
+     * (an app's Open) sits right there and is aimed at once, so pushing through an app and letting go opens it; in
+     * any other level the position under the thumb is not aimed at until the thumb has left it.
      */
+    private fun enter(
+        phase: SummonReachPhase.Open,
+        target: SummonReachTarget,
+        effects: List<SummonReachEffect>,
+        config: SummonReachConfig,
+        levels: SummonReachLevels,
+    ): SummonReachStep {
+        val path = phase.path + target.step
+        val entries = phase.entryPositions + target.position
+        val under = SummonReachCentre.positionUnder(phase.centre, phase.finger, config)
+        val fan = levels.fans(path) && under == target.position
+        val next = level(phase, path, entries, config).copy(aim = under.takeIf { fan }, mute = under.takeUnless { fan })
+        val aimed = next.aim?.let { SummonReachEffect.Aimed(path, it) }
+        return SummonReachStep(next, effects + SummonReachEffect.Entered(path) + listOfNotNull(aimed))
+    }
+
+    /** Back to the level above, around the same centre: what resting in the centre does. [now] restarts the rest. */
+    fun back(
+        phase: SummonReachPhase.Open,
+        now: Long,
+        config: SummonReachConfig,
+    ): SummonReachStep {
+        val path = phase.path.dropLast(1)
+        val entries = phase.entryPositions.dropLast(1)
+        val next = level(phase, path, entries, config).copy(restSince = now.takeIf { path.isNotEmpty() })
+        return SummonReachStep(next, listOf(SummonReachEffect.WentBack(path)))
+    }
+
+    /** Another level of the same ring; nothing is pushed through until the thumb has come back in. */
     private fun level(
         phase: SummonReachPhase.Open,
         path: List<Int>,
@@ -183,7 +147,6 @@ internal object SummonReachMove {
             finger = phase.finger,
             leftCentre = true,
             armed = SummonReachCentre.near(phase.centre, phase.finger, config),
-            mute = SummonReachCentre.positionUnder(phase.centre, phase.finger, config),
         )
 }
 

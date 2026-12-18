@@ -36,8 +36,6 @@ class SummonReachTree(
 sealed interface SummonReachSlot {
     data object Empty : SummonReachSlot
 
-    data object Back : SummonReachSlot
-
     /** [step] is the item's child index in its level, or [SummonReachLevels.MORE_STEP] for the synthetic More item. */
     data class Item(
         val step: Int,
@@ -47,9 +45,10 @@ sealed interface SummonReachSlot {
 
 /**
  * Where the items of each level sit on the eight ring positions (position 0 is the top, then clockwise). The top level
- * maps item i to position i. Below it the position pushed through to get there ([entries], one per level entered)
- * puts Back opposite, and at most seven items show: more than seven and the first six show with a More item
- * holding the rest.
+ * maps item i to position i. Below it the items are placed from the position pushed through to get there ([entries],
+ * one per level entered): a fan (an app's Open and actions) starts on that position and spreads either side; an
+ * ordered level runs clockwise from just past the opposite position, which stays empty. At most seven items show: more
+ * than seven and the first six show with a More item holding the rest.
  */
 class SummonReachLevels(
     private val tree: SummonReachTree,
@@ -62,9 +61,9 @@ class SummonReachLevels(
         val level = level(path)
         val entry = entries.lastOrNull()
         return when {
-            level == null -> emptyRing()
+            level == null -> EMPTY_RING
             path.isEmpty() -> level.items.mapIndexed { index, item -> topSlot(index, item) }
-            entry == null -> emptyRing()
+            entry == null -> EMPTY_RING
             else -> below(level, entry)
         }
     }
@@ -78,8 +77,7 @@ class SummonReachLevels(
         level: Level,
         entry: Int,
     ): List<SummonReachSlot> {
-        val out = emptyRing().toMutableList()
-        out[(entry + BACK_OFFSET) % POSITIONS] = SummonReachSlot.Back
+        val out = EMPTY_RING.toMutableList()
         shown(level).forEachIndexed { j, slot -> out[positionOf(entry, j, level.ordered)] = slot }
         return out
     }
@@ -94,6 +92,9 @@ class SummonReachLevels(
             else -> parent.items.getOrNull(step - parent.skip)
         }
     }
+
+    /** Whether the level at [path] is a fan: its first item sits on the position it was entered through. */
+    fun fans(path: List<Int>): Boolean = path.isNotEmpty() && level(path)?.ordered == false
 
     /** The items of the level inside the item at [path], in order (the whole level, before More splits it). */
     fun childrenOf(path: List<Int>): List<SummonReachItem> = level(path)?.items?.filterNotNull().orEmpty()
@@ -138,18 +139,16 @@ class SummonReachLevels(
         return (entry + offset + POSITIONS) % POSITIONS
     }
 
-    private fun emptyRing(): List<SummonReachSlot> = List(POSITIONS) { SummonReachSlot.Empty }
-
     companion object {
         const val POSITIONS: Int = 8
 
         /** The path step that means "the rest of this level's items" (the More item). */
         const val MORE_STEP: Int = -1
 
-        private const val BACK_OFFSET = 4
         private const val MAX_SHOWN = 7
         private const val FIRST_SHOWN = 6
         private const val ORDERED_START = 5
         private val FAN_OFFSETS = listOf(0, 1, -1, 2, -2, 3, -3)
+        private val EMPTY_RING: List<SummonReachSlot> = List(POSITIONS) { SummonReachSlot.Empty }
     }
 }

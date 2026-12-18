@@ -106,6 +106,13 @@ class SummonReachTest {
             return move(at(direction(position) + 20f * offset, distance))
         }
 
+        fun tick(after: Long): Run {
+            now += after
+            return send(SummonReachEvent.Tick(now))
+        }
+
+        val time get() = now
+
         fun up(): Run = send(SummonReachEvent.Up(now + 10))
 
         val ring get() = phase as SummonReachPhase.Open
@@ -158,7 +165,7 @@ class SummonReachTest {
     }
 
     @Test
-    fun `a tick in the open ring never changes anything`() {
+    fun `a tick at the top level never changes anything`() {
         val r = opened().move(toward(1, 200f))
         val before = r.phase
         r.send(SummonReachEvent.Tick(10_000_000))
@@ -261,33 +268,68 @@ class SummonReachTest {
         val r = opened()
         r.move(toward(2, 400f))
         assertEquals(false, r.ring.armed)
-        // Back is opposite the entry, position 6: sweeping round to it without coming in does not go back.
+        // More sits at position 5: sweeping round and out onto it without coming in does not go in.
         r.move(toward(4, 300f))
-        r.move(toward(6, 300f))
-        assertEquals(6, r.ring.aim)
+        r.move(toward(5, 400f))
+        assertEquals(5, r.ring.aim)
+        assertEquals(0, r.ring.chip)
         assertEquals(listOf(2), r.ring.path)
-        r.move(toward(6, 60f))
+        r.move(toward(5, 60f))
         assertEquals(true, r.ring.armed)
-        r.move(toward(6, 140f))
-        assertEquals(emptyList(), r.ring.path)
+        r.move(toward(5, 400f))
+        assertEquals(listOf(2, SummonReachLevels.MORE_STEP), r.ring.path)
     }
 
     @Test
-    fun `back opens the level above around the same centre and waits for the thumb to come in`() {
+    fun `resting in the centre of a level goes back up one`() {
         val r = opened()
         r.move(toward(2, 400f))
+        assertNull(SummonReach.nextDeadline(r.phase, config))
         r.move(centre)
-        r.move(toward(6, 400f))
+        val since = r.time
+        assertEquals(since, r.ring.restSince)
+        assertEquals(since + config.backMillis, SummonReach.nextDeadline(r.phase, config))
+        r.tick(config.backMillis - 1L)
+        assertEquals(listOf(2), r.ring.path)
+        r.tick(1)
         assertEquals(emptyList(), r.ring.path)
         assertEquals(emptyList(), r.ring.entryPositions)
         assertEquals(centre, r.ring.centre)
-        assertEquals(SummonReachEffect.WentBack(emptyList()), r.effects.last())
-        assertEquals(false, r.ring.armed)
-        // Coming back in arms it again, and the same push goes in as it did the first time.
-        r.move(toward(2, 60f))
+        assertEquals(listOf<SummonReachEffect>(SummonReachEffect.WentBack(emptyList())), r.effects)
         assertEquals(true, r.ring.armed)
+        // At the top there is nowhere further back to go.
+        assertNull(r.ring.restSince)
+        assertNull(SummonReach.nextDeadline(r.phase, config))
+    }
+
+    @Test
+    fun `moving about inside the centre does not restart the rest and leaving it ends it`() {
+        val r = opened()
         r.move(toward(2, 400f))
+        r.move(centre)
+        val since = r.time
+        r.move(toward(0, 20f))
+        assertEquals(since, r.ring.restSince)
+        r.move(toward(7, 150f))
+        assertNull(r.ring.restSince)
+        r.tick(10_000)
         assertEquals(listOf(2), r.ring.path)
+    }
+
+    @Test
+    fun `resting on climbs out one level at a time`() {
+        val r = opened()
+        r.move(toward(2, 400f))
+        r.move(centre)
+        r.move(toward(5, 400f))
+        assertEquals(listOf(2, SummonReachLevels.MORE_STEP), r.ring.path)
+        r.move(centre)
+        r.tick(config.backMillis.toLong())
+        assertEquals(listOf(2), r.ring.path)
+        assertEquals(listOf(2), r.ring.entryPositions)
+        assertEquals(r.time, r.ring.restSince)
+        r.tick(config.backMillis.toLong())
+        assertEquals(emptyList(), r.ring.path)
     }
 
     @Test
@@ -317,15 +359,32 @@ class SummonReachTest {
     }
 
     @Test
-    fun `an app with more than three actions goes straight in on all`() {
+    fun `pushing through an app goes in with its first item aimed at once`() {
         val r = opened()
-        val finger = toward(1, 400f)
-        r.move(finger)
+        r.move(toward(1, 400f))
         assertEquals(listOf(1), r.ring.path)
         assertEquals(listOf(1), r.ring.entryPositions)
-        assertTrue(SummonReachEffect.Entered(listOf(1)) in r.effects)
-        // Fan: Back opposite position 1 is 5.
-        assertEquals(SummonReachSlot.Back, SummonReachLevels(tree).slots(r.ring.path, r.ring.entryPositions)[5])
+        // A fan: its first item sits on the position the thumb came in through, so it is under the thumb already.
+        assertEquals(1, r.ring.aim)
+        assertNull(r.ring.mute)
+        assertEquals(SummonReachEffect.Entered(listOf(1)), r.effects[r.effects.size - 2])
+        assertEquals(SummonReachEffect.Aimed(listOf(1), 1), r.effects.last())
+        r.up()
+        assertEquals(listOf<SummonReachEffect>(SummonReachEffect.Launch(listOf(1, 0))), r.effects)
+    }
+
+    @Test
+    fun `an item with steps of its own is entered from inside its app`() {
+        val r = opened()
+        r.move(toward(0, 400f))
+        assertEquals(listOf(0), r.ring.path)
+        // Entered through position 0: its three items fan out at 0, 1 and 7.
+        r.move(centre)
+        r.move(toward(7, 200f))
+        assertEquals(7, r.ring.aim)
+        r.move(toward(7, 400f))
+        assertEquals(listOf(0, 2), r.ring.path)
+        assertEquals(listOf(0, 7), r.ring.entryPositions)
     }
 
     @Test
@@ -405,35 +464,6 @@ class SummonReachTest {
         assertEquals(emptyList(), r.ring.path)
         r.up()
         assertEquals(listOf<SummonReachEffect>(SummonReachEffect.EditRequested(listOf(2), 2)), r.effects)
-    }
-
-    @Test
-    fun `releasing on a child chip runs that child`() {
-        val expected = mapOf(1 to 0, 2 to 1, -2 to 2)
-        for ((offset, child) in expected) {
-            val r = opened().outer(0, offset).up()
-            assertEquals(listOf<SummonReachEffect>(SummonReachEffect.Launch(listOf(0, child))), r.effects)
-        }
-    }
-
-    @Test
-    fun `a child with its own actions is entered further out`() {
-        val r = opened().outer(0, -2, 520f)
-        assertEquals(emptyList(), r.ring.path)
-        assertEquals(-2, r.ring.chip)
-        val finger = toward(0, 540f, offset = -2)
-        r.move(finger)
-        assertEquals(listOf(0, 2), r.ring.path)
-        assertEquals(listOf(0, 0), r.ring.entryPositions)
-        assertTrue(SummonReachEffect.Entered(listOf(0, 2)) in r.effects)
-        assertEquals(centre, r.ring.centre)
-    }
-
-    @Test
-    fun `a childless chip is never entered however far out`() {
-        val r = opened().outer(0, 1, 700f)
-        assertEquals(emptyList(), r.ring.path)
-        assertEquals(1, r.ring.chip)
     }
 
     // Deeper levels and More.

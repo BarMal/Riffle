@@ -52,10 +52,10 @@ internal fun SummonReachOverlay(
         appIconLoader = appIconLoader,
         look = SummonRingLook(settings.iconSizeDp.dp, reduced),
         outerRadius = session.config.outerRadius,
-        motionMillis = motionMillis,
+        timing = SummonReachTiming(motionMillis, session.config.backMillis),
         showChips = !dropping,
     )
-    val words = SummonReachWords(stringResource(R.string.summon_reach_back), stringResource(R.string.summon_reach_more))
+    val words = SummonReachWords(stringResource(R.string.summon_reach_more))
     val card = SummonReachCards.of(open, session.model.plan)
     summonReachHint(card, dropping, settings.showHints)?.let { hint ->
         SummonReachHintLabel(hint, open.layout.centre, open.layout.radius)

@@ -44,3 +44,14 @@ fun SummonSettings.withSuggestedGroup(suggestion: SummonGroupSuggestion): Summon
     val collection = SummonCollection(id, suggestion.category, suggestion.apps.map(SummonSlot::App))
     return copy(collections = collections + collection).added(SummonSlot.Collection(id))
 }
+
+/**
+ * These settings as the ring reads them: with Categories chosen and no categories made yet, All apps shows the
+ * suggested ones (nothing is stored), so choosing Categories changes the ring at once.
+ */
+fun SummonSettings.withCategoriesForRing(installed: List<InstalledApp>): SummonSettings =
+    if (allAppsLayout == SummonAllAppsLayout.CATEGORIES && categoryRoots.isEmpty()) {
+        withCategoriesSuggested(summonCategorySuggestions(installed))
+    } else {
+        this
+    }

@@ -7,7 +7,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -21,7 +20,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.riffle.app.R
-import com.riffle.app.launcher.AppIconLoader
 import com.riffle.app.launcher.GlassSurface
 import com.riffle.core.domain.launcher.designsystem.GlassWeight
 import com.riffle.core.domain.launcher.summon.RingPoint
@@ -37,7 +35,6 @@ import kotlin.math.sin
 /** The touch target of a chip; the disc inside draws smaller. */
 private val CHIP_TARGET: Dp = 48.dp
 private val CHIP_DISC: Dp = 40.dp
-private val CHIP_ICON: Dp = 24.dp
 
 /**
  * The outer ring of the aimed item [slot]: its chips, 20 degrees apart either side of its direction, at [outerRadius]
@@ -48,22 +45,19 @@ internal fun SummonReachChips(
     phase: SummonReachPhase.Open,
     slot: SummonReachSlot.Item,
     model: SummonReachModel,
-    appIconLoader: AppIconLoader,
     outerRadius: Float,
 ) {
     val position = phase.aim ?: return
     val owner = (phase.path + slot.step).filter { it != SummonReachLevels.MORE_STEP }
     val angle = SummonRingGeometry.baseAngles(SummonReachLevels.POSITIONS)[position]
     val half = with(LocalDensity.current) { CHIP_TARGET.toPx() / 2f }
-    model.plan.chipsOf(phase.path, slot).forEach { (offset, chip) ->
+    model.plan.chipsOf(slot).forEach { (offset, chip) ->
         val at = chipPoint(phase.layout.centre, outerRadius, angle + SummonOuterRing.STEP_DEGREES * offset)
-        val label = chipLabel(chip, owner, model)
+        val label = chipLabel(chip, model.entryAt(owner)?.label.orEmpty())
         ReachChip(
             chip = chip,
-            entry = (chip as? SummonOuterChip.Child)?.let { model.entryAt(owner + it.index) },
             weight = chipWeight(phase, offset),
             description = label,
-            appIconLoader = appIconLoader,
             modifier = Modifier.offset { at.toTopLeft(half) },
         )
     }
@@ -92,26 +86,18 @@ private fun chipWeight(
 @Composable
 private fun chipLabel(
     chip: SummonOuterChip,
-    owner: List<Int>,
-    model: SummonReachModel,
-): String {
-    val name = model.entryAt(owner)?.label.orEmpty()
-    return when (chip) {
+    name: String,
+): String =
+    when (chip) {
         SummonOuterChip.Edit -> stringResource(R.string.summon_reach_chip_edit, name)
         SummonOuterChip.GoIn -> stringResource(R.string.summon_reach_chip_open, name)
-        SummonOuterChip.All -> stringResource(R.string.summon_reach_chip_all, name)
-        is SummonOuterChip.Child -> model.entryAt(owner + chip.index)?.label.orEmpty()
     }
-}
 
 @Composable
-@Suppress("LongParameterList") // One chip: what it is, how heavy it draws, how it is spoken, where it sits.
 private fun ReachChip(
     chip: SummonOuterChip,
-    entry: SummonEntry?,
     weight: GlassWeight,
     description: String,
-    appIconLoader: AppIconLoader,
     modifier: Modifier,
 ) {
     val edge = if (weight == GlassWeight.Thick) MaterialTheme.colorScheme.primary else Color.Unspecified
@@ -121,11 +107,9 @@ private fun ReachChip(
     ) {
         GlassSurface(modifier = Modifier.size(CHIP_DISC), weight = weight, shape = CircleShape, edgeTint = edge) {
             Box(Modifier.size(CHIP_DISC), contentAlignment = Alignment.Center) {
-                when {
-                    entry != null -> Box(Modifier.size(CHIP_ICON)) { SlotGlyph(entry, appIconLoader) }
-                    chip == SummonOuterChip.Edit -> Icon(Icons.Filled.Edit, contentDescription = null)
-                    chip == SummonOuterChip.All -> Icon(Icons.Filled.MoreVert, contentDescription = null)
-                    else -> Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                when (chip) {
+                    SummonOuterChip.Edit -> Icon(Icons.Filled.Edit, contentDescription = null)
+                    SummonOuterChip.GoIn -> Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
                 }
             }
         }

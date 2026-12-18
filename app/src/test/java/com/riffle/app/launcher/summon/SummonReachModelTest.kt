@@ -34,17 +34,24 @@ class SummonReachModelTest {
             List(9) { SummonEntry.App(app("t$it"), "Tool $it") },
         )
     private val glance = SummonEntry.Glance(GlanceWidgetKind.NOW_PLAYING, "Now playing")
-    private val words = SummonReachWords(back = "Back", more = "More")
+    private val words = SummonReachWords(more = "More")
 
     private val model =
         SummonReachModel(
-            listOf(mailEntry, null, tools, glance, null, null, null, null).map { it?.let(::reachOf) },
+            listOf(mailEntry, null, tools, glance, null, null, null, null).map {
+                it?.let {
+                        entry ->
+                    reachOf(entry, "Open")
+                }
+            },
         )
 
     @Test
     fun entriesAreFoundByThePathsTheReducerReports() {
         assertEquals("Mail", model.entryAt(listOf(0))?.label)
-        assertEquals("Compose", model.entryAt(listOf(0, 0))?.label)
+        // An app's first item opens it; its quick actions follow.
+        assertEquals("Open", model.entryAt(listOf(0, 0))?.label)
+        assertEquals("Compose", model.entryAt(listOf(0, 1))?.label)
         assertEquals("Tool 8", model.entryAt(listOf(2, 8))?.label)
         assertNull(model.entryAt(emptyList()))
         assertNull(model.entryAt(listOf(1)))
@@ -60,7 +67,8 @@ class SummonReachModelTest {
     @Test
     fun lettingGoRunsWhatTheNodeIs() {
         assertEquals(LauncherShellAction.LaunchApp(mail), model.actionAt(listOf(0)))
-        assertEquals(LauncherShellAction.LaunchAppShortcut(compose), model.actionAt(listOf(0, 0)))
+        assertEquals(LauncherShellAction.LaunchApp(mail), model.actionAt(listOf(0, 0)))
+        assertEquals(LauncherShellAction.LaunchAppShortcut(compose), model.actionAt(listOf(0, 1)))
         assertEquals(LauncherShellAction.OpenStream, model.actionAt(listOf(3)))
         assertNull(model.actionAt(listOf(2)))
     }
@@ -104,9 +112,7 @@ class SummonReachModelTest {
     }
 
     @Test
-    fun backAndMoreHaveCardsOfTheirOwn() {
-        assertEquals("Back", readout(open(listOf(2), listOf(2), aim = 6))?.entry?.label)
-        assertEquals(SummonReadoutHint.PUSH_TO_GO_BACK, readout(open(listOf(2), listOf(2), aim = 6))?.hint)
+    fun moreHasACardOfItsOwn() {
         // The ninth tool sits behind More, which is at position 5 of an ordered level entered through position 2.
         val more = readout(open(listOf(2), listOf(2), aim = 5))
         assertEquals("More", more?.entry?.label)

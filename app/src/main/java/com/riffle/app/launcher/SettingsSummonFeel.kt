@@ -20,6 +20,7 @@ import com.riffle.app.R
 import com.riffle.app.launcher.summon.summonFeelChoiceOf
 import com.riffle.app.launcher.summon.summonFeelChoices
 import com.riffle.app.launcher.summon.withFeelPreset
+import com.riffle.core.domain.launcher.summon.SUMMON_ACCEPT_MILLIS_RANGE
 import com.riffle.core.domain.launcher.summon.SUMMON_ARM_MILLIS_RANGE
 import com.riffle.core.domain.launcher.summon.SUMMON_PUSH_THROUGH_DP_RANGE
 import com.riffle.core.domain.launcher.summon.SUMMON_SLIDE_MILLIS_RANGE
@@ -107,6 +108,11 @@ private fun SummonAdvancedFeel(
         valueLabel = { context.getString(R.string.settings_summon_dp, it) },
         onValueChange = { set(summon.withFeel(summon.feel.copy(pushThroughDp = it))) },
     )
+    SummonTimingSlider(
+        key = SettingKey.SUMMON_ACCEPT_TIME,
+        value = summon.timings.acceptMillis,
+        values = SUMMON_ACCEPT_MILLIS_RANGE step SUMMON_TIMING_STEP,
+    ) { set(summon.copy(timings = summon.timings.copy(acceptMillis = it))) }
     SummonSlideSlider(summon, set)
 }
 

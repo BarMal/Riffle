@@ -11,7 +11,7 @@
     <string name="summon_coach_aim">Slide to aim, let go to open</string>
     <string name="summon_coach_aim_detail">Slide toward what you want. Its card shows what letting go will do.</string>
     <string name="summon_coach_push">Push through to go deeper</string>
-    <string name="summon_coach_push_detail">Push through a collection or an app to open what is inside it. Push through Back to go up.</string>
+    <string name="summon_coach_push_detail">Push through a collection or an app to open what is inside it. Rest in the middle to go back up.</string>
     <string name="summon_coach_next">Next</string>
     <string name="summon_coach_done">Got it</string>
     <string name="summon_coach_skip">Skip</string>
