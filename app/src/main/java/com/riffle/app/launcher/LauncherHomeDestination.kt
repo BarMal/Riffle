@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.riffle.app.R
 import com.riffle.app.launcher.designsystem.RiffleSpacing
+import com.riffle.app.launcher.expressions.NoExpressionImageLoader
 import com.riffle.app.launcher.glance.GlanceHost
 import com.riffle.app.launcher.glance.LocalGlanceHost
 import com.riffle.app.launcher.library.LibraryPagedView
@@ -49,6 +50,7 @@ import com.riffle.app.launcher.stream.LocalStreamViewButton
 import com.riffle.app.launcher.stream.StreamDestination
 import com.riffle.app.launcher.stream.StreamDockLink
 import com.riffle.app.launcher.stream.StreamHost
+import com.riffle.app.launcher.summon.LocalSummonImages
 import com.riffle.app.launcher.summon.SummonHome
 import com.riffle.core.domain.launcher.HomeRoleStatus
 import com.riffle.core.domain.launcher.LauncherShellState
@@ -395,7 +397,10 @@ private fun HomeDestinationContent(
                 // Stream's cards rise out of the Dock over Home. Both stay direct siblings of the dock, so their zIndex
                 // ranks them against it (see HOME_CONTENT_Z_INDEX) and the dock keeps the touches where they overlap.
                 val homeContent: @Composable () -> Unit = {
-                    CompositionLocalProvider(LocalGridFade provides column.fade.takeIf { homeBehind }) {
+                    CompositionLocalProvider(
+                        LocalGridFade provides column.fade.takeIf { homeBehind },
+                        LocalSummonImages provides (stream?.imageLoader ?: NoExpressionImageLoader),
+                    ) {
                         key(plan.currentMode, features.homeMode, features.summon) {
                             if (features.summon) {
                                 SummonHome(

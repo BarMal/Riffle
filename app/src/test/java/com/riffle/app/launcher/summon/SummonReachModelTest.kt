@@ -74,6 +74,30 @@ class SummonReachModelTest {
     }
 
     @Test
+    fun aShortcutIsDrawnWithItsOwnIconAndAnAppWithItsOwn() {
+        assertEquals("shortcut-icon:${mail.profile.id.value}/pkg.mail/compose", composeEntry.shortcutImage()?.key)
+        assertNull(mailEntry.shortcutImage())
+        // Open is the app itself, so it draws the app's icon.
+        assertNull(model.entryAt(listOf(0, 0))?.shortcutImage())
+        assertNull(glance.shortcutImage())
+    }
+
+    @Test
+    fun theRingOpensOutGoingInAndClosesInGoingBackOrWhileResting() {
+        val centre = RingPoint(100f, 100f)
+        val item = RingPoint(200f, 100f)
+        // Going in: the items start inside the ring and end in place.
+        assertEquals(true, reachSpread(start = 0.45f, appear = 0f, rest = 0f) < 1f)
+        assertEquals(1f, reachSpread(start = 0.45f, appear = 1f, rest = 0f), 0f)
+        // Going back: they start beyond it.
+        assertEquals(true, reachSpread(start = 1.4f, appear = 0f, rest = 0f) > 1f)
+        // Resting in the hub closes the ring in.
+        assertEquals(true, reachSpread(start = 1f, appear = 1f, rest = 1f) < 1f)
+        assertEquals(RingPoint(150f, 100f), item.spreadFrom(centre, 0.5f))
+        assertEquals(item, item.spreadFrom(centre, 1f))
+    }
+
+    @Test
     fun theAppsOnTheTopLevelAreListedOnceEach() {
         assertEquals(listOf("Mail"), model.topApps.map { it.label })
     }

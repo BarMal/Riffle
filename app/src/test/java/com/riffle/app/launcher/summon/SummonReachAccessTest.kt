@@ -5,6 +5,7 @@ import com.riffle.core.domain.launcher.apps.AppActivityName
 import com.riffle.core.domain.launcher.apps.AppIdentity
 import com.riffle.core.domain.launcher.apps.AppPackageName
 import com.riffle.core.domain.launcher.glance.GlanceWidgetKind
+import com.riffle.core.domain.launcher.settings.EffectiveFeatures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -37,6 +38,20 @@ class SummonReachAccessTest {
             items.map { it.label },
         )
         assertEquals(listOf(0, 2, 2, 3, 6), items.map { it.position })
+    }
+
+    @Test
+    fun theMenuDoesNotOfferAPlaceTheRingAlreadyHolds() {
+        val all = summonMenuPlaces(EffectiveFeatures(), emptyList()).map { it.action }
+        assertEquals(LauncherShellAction.OpenSearch, all.first())
+        val left = summonMenuPlaces(EffectiveFeatures(), listOf(items.last().action)).map { it.action }
+        assertEquals(all - LauncherShellAction.OpenAppDrawer, left)
+    }
+
+    @Test
+    fun anItemInACollectionIsDrawnAsItself() {
+        assertEquals("Mail", items[1].entry.label)
+        assertEquals(allApps, items.last().entry)
     }
 
     @Test
