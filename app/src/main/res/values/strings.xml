@@ -1536,6 +1536,8 @@
     <string name="setting_summon_header_keywords">summon clock date widget header top</string>
     <string name="setting_summon_hints">Show hints</string>
     <string name="setting_summon_hints_keywords">summon hints help tips text instructions</string>
+    <string name="summon_cat_symbols">Category symbols</string>
+    <string name="summon_cat_symbols_subtitle">A controller for Game, a speech bubble for Social and so on, in place of the first apps. An icon you chose for a category is kept.</string>
     <string name="setting_summon_invert_motion">Reverse the ring\'s animation</string>
     <string name="setting_summon_invert_motion_keywords">summon ring animation clockwise anticlockwise counterclockwise reverse invert direction countdown</string>
     <string name="settings_summon_invert_motion_subtitle">Items appear anticlockwise and count down to going back clockwise</string>

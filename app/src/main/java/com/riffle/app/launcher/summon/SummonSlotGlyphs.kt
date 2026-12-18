@@ -34,6 +34,7 @@ private const val ALL_APPS_GRID = 3
 private const val ALL_APPS_GLYPH_FRACTION = 0.8f
 private const val ALL_APPS_DOT_FRACTION = 0.3f
 private const val HALF_STEP = 0.5f
+private const val SYMBOL_FRACTION = 0.6f
 
 /** What stands for an entry inside a disc, a hub or a chip, drawn [size] across. */
 @Composable
@@ -73,8 +74,9 @@ private const val FOLDER_PREVIEW_COUNT = 4
 private const val FOLDER_PACK_ICON_PX = 144
 
 /**
- * A collection's icon-pack icon when it has one; else its first apps in a 2×2, or its initial when it holds only
- * collections or glances.
+ * A collection's icon-pack icon when it has one; else, for one made from a store category, that category's symbol
+ * (unless symbols are turned off); else its first apps in a 2×2, or its initial when it holds only collections or
+ * glances.
  */
 @Composable
 private fun FolderGlyph(
@@ -83,9 +85,11 @@ private fun FolderGlyph(
     size: Dp,
 ) {
     val icon = folder.icon?.let { rememberPackIcon(rememberAppIconPipeline(), it, FOLDER_PACK_ICON_PX) }
+    val symbol = if (LocalSummonCategorySymbols.current) summonCategorySymbol(folder.id) else null
     when {
         folder.id == ALL_APPS_ID -> AllAppsGlyph(size)
         icon != null -> Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(size))
+        symbol != null -> Icon(symbol, contentDescription = null, modifier = Modifier.size(size * SYMBOL_FRACTION))
         folder.apps.isEmpty() -> Text(folder.label.take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
         else -> FolderPreview(folder, appIconLoader, (size - FOLDER_PREVIEW_GAP) / 2)
     }

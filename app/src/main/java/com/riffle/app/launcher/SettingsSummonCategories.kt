@@ -59,6 +59,12 @@ internal fun SummonAllAppsSettings(
         }
         if (settings.allAppsLayout == SummonAllAppsLayout.CATEGORIES) {
             SettingsSection(title = stringResource(R.string.summon_cat_heading)) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.summon_cat_symbols),
+                    subtitle = stringResource(R.string.summon_cat_symbols_subtitle),
+                    checked = settings.categorySymbols,
+                    onCheckedChange = { on -> latestChange(settings.copy(categorySymbols = on)) },
+                )
                 CategoryEditor(settings, installed, apply)
             }
         }

@@ -83,6 +83,18 @@ class SummonReachModelTest {
     }
 
     @Test
+    fun aCategoryMadeFromAStoreCategoryHasThatCategorysSymbol() {
+        assertEquals("game", summonCategoryKey("category-Game"))
+        assertNull(summonCategoryKey("work"))
+        // Every category the Library ranks, and the rest, has a symbol; a collection of the user's own has none.
+        val ranked = listOf("Social", "Productivity", "Audio", "Video", "Image", "Game", "News", "Maps", "other")
+        ranked.forEach { assertEquals(true, summonCategorySymbol("category-$it") != null) }
+        assertEquals(ranked.map(String::lowercase).toSet(), SUMMON_SYMBOL_CATEGORIES)
+        assertNull(summonCategorySymbol("work"))
+        assertNull(summonCategorySymbol("category-Finance"))
+    }
+
+    @Test
     fun aLevelsItemsComeInRoundTheRingFromWhereTheThumbCameInAndCountDownTheOtherWay() {
         // Going in through position 2, going back out of position 5, and the ring's first opening.
         assertEquals(2, reachSweepFrom(before = emptyList(), now = listOf(2)))
