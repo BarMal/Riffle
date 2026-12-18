@@ -55,7 +55,10 @@ sealed interface SummonReachPhase {
      * [outer] the finger is out on the outer ring, the aim is locked, and [chip] is the offset (-2..2) under it.
      * [centres] holds the centre of each level above this one, so going Back puts the ring back where that level was
      * and the thumb ends where it started. [armed] is false after a Back that left the finger far from that centre:
-     * nothing is pushed through until the finger has come back in.
+     * nothing is pushed through until the finger has come back in. [rideLeft] is how much further a level just entered
+     * still follows a thumb that carries on the way it came in, so the push's own momentum aims at nothing. [mute] is
+     * the position the finger already sat on when a ring had to open away from it (at a screen edge): it is not aimed
+     * at until the finger has left it.
      */
     data class Open(
         val centre: RingPoint,
@@ -69,6 +72,8 @@ sealed interface SummonReachPhase {
         val leftCentre: Boolean = false,
         val centres: List<RingPoint> = emptyList(),
         val armed: Boolean = true,
+        val rideLeft: Float = 0f,
+        val mute: Int? = null,
     ) : SummonReachPhase
 }
 
@@ -187,13 +192,15 @@ object SummonReach {
         config: SummonReachConfig,
     ): SummonReachStep =
         if (phase is SummonReachPhase.Pending && now - phase.downAtMillis >= config.armMillis) {
+            val centre = SummonReachCentre.within(phase.origin, config)
             val open =
                 SummonReachPhase.Open(
-                    centre = phase.origin,
+                    centre = centre,
                     path = emptyList(),
                     entryPositions = emptyList(),
-                    layout = layoutAround(phase.origin, config),
+                    layout = layoutAround(centre, config),
                     finger = phase.origin,
+                    mute = SummonReachCentre.positionUnder(centre, phase.origin, config),
                 )
             SummonReachStep(open, listOf(SummonReachEffect.Armed))
         } else {
