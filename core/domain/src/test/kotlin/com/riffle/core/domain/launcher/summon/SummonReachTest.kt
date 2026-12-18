@@ -223,117 +223,71 @@ class SummonReachTest {
     // Entering and going back.
 
     @Test
-    fun `going in re-centres on the finger and aims from there`() {
+    fun `going in opens the level around the same centre`() {
         val r = opened()
         val finger = toward(2, 400f)
+        val layout = r.ring.layout
         r.move(finger)
         assertEquals(
             listOf(
                 SummonReachEffect.Aimed(emptyList(), 2),
                 SummonReachEffect.AimedChip(emptyList(), 2, 0),
                 SummonReachEffect.Entered(listOf(2)),
-                SummonReachEffect.Recentred(finger),
             ),
             r.effects,
         )
         assertEquals(listOf(2), r.ring.path)
         assertEquals(listOf(2), r.ring.entryPositions)
-        assertEquals(finger, r.ring.centre)
-        assertEquals(finger, r.ring.layout.centre)
-        assertNull(r.ring.aim)
-        // Back is opposite the entry: position 6, to the left of the new centre.
-        r.move(at(180f, 100f, finger))
-        assertEquals(6, r.ring.aim)
-        // Measured from the old centre the same point would be far to the east.
-        assertEquals(SummonReachSlot.Back, SummonReachLevels(tree).slots(r.ring.path, r.ring.entryPositions)[6])
+        assertEquals(centre, r.ring.centre)
+        assertEquals(layout, r.ring.layout)
+        assertEquals(finger, r.ring.finger)
     }
 
     @Test
-    fun `pushing through back puts the ring back where that level was`() {
+    fun `the position the thumb came in through is not aimed at until the thumb has left it`() {
         val r = opened()
-        val inside = toward(2, 400f)
-        r.move(inside)
-        r.move(at(180f, 100f, inside))
-        // Back takes as much travel as the way in did; an ordinary push is not enough.
-        r.move(at(180f, 140f, inside))
+        r.move(toward(2, 400f))
+        assertNull(r.ring.aim)
+        r.move(toward(2, 300f))
+        assertNull(r.ring.aim)
+        r.move(toward(3, 300f))
+        assertEquals(3, r.ring.aim)
+        r.move(toward(2, 300f))
+        assertEquals(2, r.ring.aim)
+    }
+
+    @Test
+    fun `nothing is pushed through in a new level until the thumb has come back in`() {
+        val r = opened()
+        r.move(toward(2, 400f))
+        assertEquals(false, r.ring.armed)
+        // Back is opposite the entry, position 6: sweeping round to it without coming in does not go back.
+        r.move(toward(4, 300f))
+        r.move(toward(6, 300f))
+        assertEquals(6, r.ring.aim)
         assertEquals(listOf(2), r.ring.path)
-        r.move(at(180f, 420f, inside))
+        r.move(toward(6, 60f))
+        assertEquals(true, r.ring.armed)
+        r.move(toward(6, 140f))
+        assertEquals(emptyList(), r.ring.path)
+    }
+
+    @Test
+    fun `back opens the level above around the same centre and waits for the thumb to come in`() {
+        val r = opened()
+        r.move(toward(2, 400f))
+        r.move(centre)
+        r.move(toward(6, 400f))
         assertEquals(emptyList(), r.ring.path)
         assertEquals(emptyList(), r.ring.entryPositions)
         assertEquals(centre, r.ring.centre)
-        assertEquals(centre, r.ring.layout.centre)
-        assertEquals(emptyList(), r.ring.centres)
-        assertTrue(SummonReachEffect.WentBack(emptyList()) in r.effects)
-        assertEquals(SummonReachEffect.Recentred(centre), r.effects.last())
-    }
-
-    @Test
-    fun `after back nothing is pushed through until the finger has come back in`() {
-        val r = opened()
-        val inside = toward(2, 400f)
-        r.move(inside)
-        r.move(at(180f, 100f, inside))
-        // A long stroke back overshoots: the finger ends 300 the other side of the level's centre.
-        r.move(at(180f, 700f, inside))
+        assertEquals(SummonReachEffect.WentBack(emptyList()), r.effects.last())
         assertEquals(false, r.ring.armed)
-        r.move(toward(6, 320f))
-        assertEquals(emptyList(), r.ring.path)
         // Coming back in arms it again, and the same push goes in as it did the first time.
         r.move(toward(2, 60f))
         assertEquals(true, r.ring.armed)
         r.move(toward(2, 400f))
         assertEquals(listOf(2), r.ring.path)
-    }
-
-    @Test
-    fun `going in and straight back ends with the thumb where it started`() {
-        val r = opened()
-        val inside = toward(2, 400f)
-        r.move(inside)
-        r.move(at(180f, 100f, inside))
-        // The thumb travels back as far as it went in.
-        r.move(at(180f, 405f, inside))
-        assertEquals(centre, r.ring.centre)
-        assertTrue(r.ring.centre.distanceTo(r.ring.finger) < 10f)
-        assertEquals(true, r.ring.armed)
-    }
-
-    @Test
-    fun `a level just entered follows a thumb that carries on the way it came in`() {
-        val r = opened()
-        r.move(toward(2, 400f))
-        r.move(toward(2, 450f))
-        assertEquals(toward(2, 450f), r.ring.centre)
-        assertEquals(toward(2, 450f), r.ring.layout.centre)
-        assertNull(r.ring.aim)
-        // It follows for two dead zones and no further: after that the thumb is aiming.
-        r.move(toward(2, 700f))
-        assertEquals(toward(2, 560f), r.ring.centre)
-        assertEquals(2, r.ring.aim)
-    }
-
-    @Test
-    fun `a level stops following once the thumb turns`() {
-        val r = opened()
-        val inside = toward(2, 400f)
-        r.move(inside)
-        r.move(at(180f, 20f, inside))
-        r.move(toward(2, 500f))
-        assertEquals(inside, r.ring.centre)
-        assertEquals(2, r.ring.aim)
-    }
-
-    @Test
-    fun `back after following takes the whole way in`() {
-        val r = opened()
-        r.move(toward(2, 400f))
-        r.move(toward(2, 450f))
-        r.move(toward(2, 300f))
-        assertEquals(listOf(2), r.ring.path)
-        r.move(toward(2, -5f))
-        assertEquals(emptyList(), r.ring.path)
-        assertEquals(centre, r.ring.centre)
-        assertEquals(true, r.ring.armed)
     }
 
     @Test
@@ -351,22 +305,6 @@ class SummonReachTest {
         assertEquals(2, r.ring.aim)
         r.move(RingPoint(540f, 150f))
         assertEquals(0, r.ring.aim)
-    }
-
-    @Test
-    fun `going in at a screen edge keeps the ring whole and waits for the thumb to come in`() {
-        val r = run().open(RingPoint(1000f, 1100f))
-        r.move(RingPoint(1420f, 1100f))
-        assertEquals(listOf(2), r.ring.path)
-        assertEquals(RingPoint(1140f, 1100f), r.ring.centre)
-        assertEquals(RingPoint(1140f, 1100f), r.ring.layout.centre)
-        assertEquals(true, r.ring.layout.isFullCircle)
-        // The thumb is over the position it came in through: nothing is aimed at or pushed until it comes in.
-        r.move(RingPoint(1425f, 1100f))
-        assertNull(r.ring.aim)
-        assertEquals(false, r.ring.armed)
-        r.move(RingPoint(1150f, 1100f))
-        assertEquals(true, r.ring.armed)
     }
 
     @Test
@@ -488,7 +426,7 @@ class SummonReachTest {
         assertEquals(listOf(0, 2), r.ring.path)
         assertEquals(listOf(0, 0), r.ring.entryPositions)
         assertTrue(SummonReachEffect.Entered(listOf(0, 2)) in r.effects)
-        assertEquals(finger, r.ring.centre)
+        assertEquals(centre, r.ring.centre)
     }
 
     @Test
@@ -504,7 +442,9 @@ class SummonReachTest {
     fun `going into more shows the rest and releasing runs the real item`() {
         val r = opened().move(toward(2, 400f))
         val inside = r.ring.centre
-        // Ordered from entry 2: the seventh shown item (More) sits at position (2 + 5 + 6) % 8 = 5.
+        // Ordered from entry 2: the seventh shown item (More) sits at position (2 + 5 + 6) % 8 = 5. The thumb comes
+        // back in before it pushes again.
+        r.move(inside)
         r.move(at(direction(5), 100f, inside))
         assertEquals(5, r.ring.aim)
         r.move(at(direction(5), 400f, inside))

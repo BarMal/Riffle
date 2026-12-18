@@ -14,7 +14,6 @@ internal fun summonReachHapticFor(effect: SummonReachEffect): LauncherHapticEven
         is SummonReachEffect.Entered, is SummonReachEffect.WentBack -> LauncherHapticEvent.BOUNDARY
         is SummonReachEffect.Launch, is SummonReachEffect.EditRequested -> LauncherHapticEvent.COMMIT
         SummonReachEffect.MenuRequested -> LauncherHapticEvent.GESTURE_END
-        is SummonReachEffect.Recentred,
         is SummonReachEffect.Tapped,
         is SummonReachEffect.PassedThrough,
         SummonReachEffect.Cancelled,

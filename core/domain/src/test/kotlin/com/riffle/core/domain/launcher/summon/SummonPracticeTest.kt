@@ -84,11 +84,9 @@ class SummonPracticeTest {
         val finger = toward(2, 400f)
         r.move(finger)
         assertEquals(SummonPracticeResult.WentInto("Tools"), r.result)
-        // The practice area is small, so the level opens whole just inside its edge, 100 short of the finger. Back is
-        // opposite the entry position, to the left of that centre, and takes as much travel as the way in.
-        r.move(RingPoint(finger.x - 100f, finger.y))
-        r.move(RingPoint(finger.x - 200f, finger.y))
-        r.move(RingPoint(finger.x - 420f, finger.y))
+        // Back is opposite the entry position: the thumb comes back in and pushes out the other side.
+        r.move(centre)
+        r.move(toward(6, 150f))
         assertEquals(SummonPracticeResult.WentBack, r.result)
     }
 
@@ -124,7 +122,7 @@ class SummonPracticeTest {
 
     @Test
     fun theLastMeaningfulEffectWins() {
-        val effects = listOf(SummonReachEffect.Entered(listOf(2)), SummonReachEffect.Recentred(centre))
+        val effects = listOf(SummonReachEffect.Aimed(emptyList(), 2), SummonReachEffect.Entered(listOf(2)))
         assertEquals(SummonPracticeResult.WentInto("Tools"), SummonPractice.resultOf(effects))
     }
 }

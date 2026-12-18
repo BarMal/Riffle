@@ -71,7 +71,6 @@ object SummonPractice {
             SummonReachEffect.Cancelled -> SummonPracticeResult.Cancelled
             is SummonReachEffect.Aimed,
             is SummonReachEffect.AimedChip,
-            is SummonReachEffect.Recentred,
             is SummonReachEffect.PassedThrough,
             -> null
         }
