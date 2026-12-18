@@ -118,6 +118,8 @@ data class SummonSettings(
     val showHints: Boolean = true,
     /** A level's items come in anticlockwise and count down clockwise, in place of the other way round. */
     val invertRingMotion: Boolean = false,
+    /** A category made from a store category wears that category's symbol, in place of its first apps. */
+    val categorySymbols: Boolean = true,
     /** How big each app icon on the ring and the Favourites row draws; the touch target stays the slot's. */
     val iconSizeDp: Int = DEFAULT_SUMMON_ICON_SIZE_DP,
     val keepGesture: SummonKeepGesture = SummonKeepGesture.PUSH_THROUGH,

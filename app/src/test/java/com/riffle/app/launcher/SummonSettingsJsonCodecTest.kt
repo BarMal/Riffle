@@ -125,6 +125,15 @@ class SummonSettingsJsonCodecTest {
     }
 
     @Test
+    fun categorySymbolsAreOnUnlessTurnedOff() {
+        val off = LauncherSettings(summon = SummonSettings(categorySymbols = false))
+        val saved = JSONObject(encodeLauncherSettings(off))
+        assertEquals(false, decodeLauncherSettings(saved.toString()).summon.categorySymbols)
+        saved.getJSONObject("summon").remove("categorySymbols")
+        assertEquals(true, decodeLauncherSettings(saved.toString()).summon.categorySymbols)
+    }
+
+    @Test
     fun hintsAreShownUnlessTurnedOff() {
         assertEquals(true, SummonSettings().showHints)
         val saved = JSONObject(encodeLauncherSettings(LauncherSettings(summon = SummonSettings())))

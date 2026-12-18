@@ -117,6 +117,10 @@ app's shortcut) is drawn bare; anything else (a folder, All apps, More, a glance
 that size. A shortcut wears its own icon (the one its app published for it), falling back to the app's icon when it
 has none; Open wears the app's icon.
 
+A category made from a store category (Game, Social, Productivity, Audio, Video, Image, News, Maps, and the rest)
+wears that category's symbol, a controller for Game and so on, in place of its first apps. An icon chosen for it from
+an icon pack wins, and "Category symbols" in All apps' settings turns the symbols off.
+
 A level's items pop in one after another clockwise round the ring, starting where the thumb came in. While the thumb
 rests in the hub they go out one after another anticlockwise, starting where the thumb came from, as the countdown to
 going back. "Reverse the ring's animation" in Summon's settings swaps the two directions. With reduced motion only
