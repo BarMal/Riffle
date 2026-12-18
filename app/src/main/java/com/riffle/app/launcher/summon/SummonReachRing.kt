@@ -1,8 +1,5 @@
 package com.riffle.app.launcher.summon
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -14,8 +11,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,7 +29,6 @@ import com.riffle.app.launcher.AppIconLoader
 import com.riffle.app.launcher.GlassSurface
 import com.riffle.core.domain.launcher.designsystem.GlassWeight
 import com.riffle.core.domain.launcher.summon.RingPoint
-import com.riffle.core.domain.launcher.summon.SummonReachLevels
 import com.riffle.core.domain.launcher.summon.SummonReachPhase
 import com.riffle.core.domain.launcher.summon.SummonReachRole
 import com.riffle.core.domain.launcher.summon.SummonReachSlot
@@ -45,8 +40,9 @@ private val DOT_SIZE: Dp = 14.dp
 
 /**
  * The open reach-through ring: the eight positions of the level showing around the ring's centre (items, More, and at
- * the top faint markers where a position is empty), the hub with the level's own glyph below the top (it fills while
- * the thumb rests there, then the ring goes back up), the aimed item's outer ring, and the dot where the thumb is.
+ * the top faint markers where a position is empty), the hub with the way back below the top (it fills and the ring
+ * closes in while the thumb rests there, then the level above opens), the aimed item's outer ring, and the dot where
+ * the thumb is.
  */
 @Composable
 internal fun SummonReachRing(
@@ -63,10 +59,19 @@ internal fun SummonReachRing(
     val half = with(LocalDensity.current) { SUMMON_SLOT_SIZE.toPx() / 2f }
     val motionMillis = timing.motionMillis
     val appear = rememberReachAppear(phase.path, motionMillis)
-    if (phase.path.isNotEmpty()) ReachHub(phase, model, appIconLoader, timing)
+    val start = rememberReachSpreadStart(phase.path)
+    val rest = rememberReachRest(phase.restSince, timing.backMillis)
+    val centre = phase.layout.centre
+    if (phase.path.isNotEmpty()) ReachHub(phase, rest, motionMillis)
     slots.forEachIndexed { position, slot ->
         val at = rememberReachPoint(phase.layout.position(position), motionMillis)
-        val place = Modifier.offset { at.toTopLeft(half) }.graphicsLayer { alpha = appear.value }
+        // Under reduced motion the items stay in their places: the hub's fill alone shows the rest.
+        val place =
+            Modifier
+                .offset {
+                    val spread = if (motionMillis > 0) reachSpread(start, appear.value, rest.value) else 1f
+                    at.spreadFrom(centre, spread).toTopLeft(half)
+                }.graphicsLayer { alpha = appear.value }
         ReachSlot(slot, position, phase, model, appIconLoader, look, place)
     }
     val aimed = phase.aim?.let { slots[it] as? SummonReachSlot.Item }
@@ -142,37 +147,30 @@ private fun ReachGlyph(
 }
 
 /**
- * The level you are in, at the ring's centre: the item that was pushed through. While the thumb rests on it a ring
- * fills round it over [backMillis] and it shows the way back; when the ring is full the level above opens.
+ * The way back up, at the ring's centre of any level below the top. While the thumb rests on it a ring fills round it
+ * ([rest], 0..1) and the items close in; when it is full the level above opens.
  */
 @Composable
 private fun ReachHub(
     phase: SummonReachPhase.Open,
-    model: SummonReachModel,
-    appIconLoader: AppIconLoader,
-    timing: SummonReachTiming,
+    rest: State<Float>,
+    motionMillis: Int,
 ) {
-    val parent = model.entryAt(phase.path.dropLastWhile { it == SummonReachLevels.MORE_STEP }) ?: return
     val half = with(LocalDensity.current) { HUB_SIZE.toPx() / 2f }
-    val centre = rememberReachPoint(phase.layout.centre, timing.motionMillis)
-    val rest = phase.restSince
-    val fill = remember { Animatable(0f) }
-    LaunchedEffect(rest) {
-        fill.snapTo(0f)
-        if (rest != null) fill.animateTo(1f, tween(timing.backMillis, easing = LinearEasing))
-    }
+    val centre = rememberReachPoint(phase.layout.centre, motionMillis)
+    val resting = phase.restSince != null
     val back = stringResource(R.string.summon_reach_back)
     Box(Modifier.offset { centre.toTopLeft(half) }.size(HUB_SIZE), contentAlignment = Alignment.Center) {
-        GlassSurface(modifier = Modifier.size(HUB_SIZE), weight = GlassWeight.Thin, shape = CircleShape) {
+        GlassSurface(
+            modifier = Modifier.size(HUB_SIZE),
+            weight = if (resting) GlassWeight.Regular else GlassWeight.Thin,
+            shape = CircleShape,
+        ) {
             Box(Modifier.size(HUB_SIZE), contentAlignment = Alignment.Center) {
-                if (rest == null) {
-                    SlotGlyph(parent, appIconLoader)
-                } else {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = back)
-                }
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = back)
             }
         }
-        if (rest != null) CircularProgressIndicator(progress = { fill.value }, modifier = Modifier.size(HUB_SIZE))
+        if (resting) CircularProgressIndicator(progress = { rest.value }, modifier = Modifier.size(HUB_SIZE))
     }
 }
 

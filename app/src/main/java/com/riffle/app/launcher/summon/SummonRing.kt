@@ -120,12 +120,8 @@ internal fun SummonSlot(
         // An app's own icon is its own light: the icon alone, glowing in its colour, with nothing drawn round it.
         val glow = summonGlowColor(rememberAppIconColor(bare, appIconLoader))
         Box(modifier.size(SUMMON_SLOT_SIZE).then(focus), contentAlignment = Alignment.Center) {
-            LauncherAppIcon(
-                bare,
-                entry.label,
-                appIconLoader,
-                Modifier.size(look.iconSize).summonGlow(glow) { state.glow },
-            )
+            val icon = Modifier.size(look.iconSize).summonGlow(glow) { state.glow }
+            SummonActionIcon(entry, bare, appIconLoader, look.iconSize, icon)
         }
     } else {
         // Glyphs (folders, All apps, glances, Favourites) keep a glass disc the size of the icons beside them: a bare
