@@ -53,12 +53,9 @@ sealed interface SummonReachPhase {
      * is where the eight positions are drawn (clamped into the screen). [path] is the child indices entered from the
      * top and [entryPositions] the ring position each was entered through. [aim] is the ring position pointed at; with
      * [outer] the finger is out on the outer ring, the aim is locked, and [chip] is the offset (-2..2) under it.
-     * [centres] holds the centre of each level above this one, so going Back puts the ring back where that level was
-     * and the thumb ends where it started. [armed] is false after a Back that left the finger far from that centre:
-     * nothing is pushed through until the finger has come back in. [rideLeft] is how much further a level just entered
-     * still follows a thumb that carries on the way it came in, so the push's own momentum aims at nothing. [mute] is
-     * the position the finger already sat on when a ring had to open away from it (at a screen edge): it is not aimed
-     * at until the finger has left it.
+     * Every level is drawn around the same [centre]. [armed] is false after going in or back, while the finger is still
+     * out where it pushed: nothing is pushed through until it has come back in. [mute] is the position the finger
+     * already sat on when a level opened: it is not aimed at until the finger has left it.
      */
     data class Open(
         val centre: RingPoint,
@@ -70,9 +67,7 @@ sealed interface SummonReachPhase {
         val outer: Boolean = false,
         val chip: Int? = null,
         val leftCentre: Boolean = false,
-        val centres: List<RingPoint> = emptyList(),
         val armed: Boolean = true,
-        val rideLeft: Float = 0f,
         val mute: Int? = null,
     ) : SummonReachPhase
 }
@@ -102,11 +97,6 @@ sealed interface SummonReachEffect {
     /** Pushed through Back: [path] is the level now showing. */
     data class WentBack(
         val path: List<Int>,
-    ) : SummonReachEffect
-
-    /** The ring moved to the finger. */
-    data class Recentred(
-        val point: RingPoint,
     ) : SummonReachEffect
 
     /** Run the thing at the full child-index [path]. */
@@ -142,8 +132,8 @@ data class SummonReachStep(
 
 /**
  * The reach-through Summon gesture as a pure reducer: press, hold to arm, aim by direction, push through to go deeper
- * (the ring re-centres on the finger), slide out onto an item's outer ring for its actions and Edit, release to commit.
- * Arming is the only thing that waits on time.
+ * (every level opens around the same centre), slide out onto an item's outer ring for its actions and Edit, release
+ * to commit. Arming is the only thing that waits on time.
  */
 object SummonReach {
     fun reduce(

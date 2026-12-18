@@ -16,8 +16,8 @@ depends on waiting, and only what the user placed by hand can be reached.
    thumb down. The only timer is the short hold that opens the ring.
 2. **Eight fixed directions.** The ring always has eight positions, clockwise from the top. An empty position stays
    empty; editing one position never moves another. What the thumb learns stays true.
-3. **Reach through to go deeper.** Pushing through an item that holds more opens its level. The ring re-centres on the
-   thumb, so every aim starts from rest and the screen edge never runs out.
+3. **Reach through to go deeper.** Pushing through an item that holds more opens its level. Every level opens around
+   the same centre, where the ring first opened, so each item has one place on the screen and the thumb stays home.
 4. **Back is behind you.** In any level below the top, the position opposite the one you came in by is Back.
 5. **Every app in five moves.** One position, *All apps*, reaches every installed app.
 6. **Context is one ring further out.** An item's quick actions and its Edit sit on an outer ring beyond it.
@@ -34,20 +34,17 @@ A *move* is one aim: a slide to a position, ended by a push through or by lettin
 | Lets go on an app, a shortcut or an action | It runs. |
 | Lets go on a category, on Back, or in the centre | The ring closes. Nothing else happens. |
 | Lets go without ever having left the centre, at the top level | The Summon menu (Settings, Search, leave Summon), as today. |
-| Pushes through an item that holds more | Its level opens and the ring re-centres on the thumb. |
-| Pushes through Back | The level above opens where it was before, so a thumb that comes straight back ends where it started. |
+| Pushes through an item that holds more | Its level opens around the same centre. |
+| Pushes through Back | The level above opens around the same centre. |
 
-When the ring re-centres, it is drawn under the thumb again, and for a short way it keeps following a thumb that is
-still moving the way it came in, so the push's own momentum aims at nothing. The ring is always whole, its eight
-positions where they always are, and aiming is always measured from the centre it is drawn around: what the thumb is
-over is what is aimed at. Near a screen edge the ring cannot sit under the thumb, so it opens just inside the edge; the
-position the thumb is already over is not aimed at until the thumb has left it, and nothing is pushed through until the
-thumb has come in towards the centre.
+The ring opens under the thumb and does not move for the rest of the gesture: every level is drawn around that
+centre, whole, its eight positions where they always are, and aim is always measured from it. A path is therefore a
+sequence of directions from one point. Near a screen edge the ring cannot sit under the thumb, so it opens just inside
+the edge.
 
-Going Back does not re-centre on the thumb: each level remembers where it was drawn, and Back puts the ring there
-again. Back takes as much travel as the way in did (never less than one push), so going in moves the thumb out and
-coming back moves it in by the same amount, and the hand does not creep across the screen. If the thumb is still far out after Back (it wandered inside the level), nothing is pushed through until it
-has come back in towards the centre.
+After going in or going Back the thumb is still out where it pushed. The position it is over is not aimed at until the
+thumb has left it, and nothing is pushed through until the thumb has come back in towards the centre; sweeping round to
+another item and letting go needs no return.
 
 ### Levels
 
@@ -136,7 +133,7 @@ Advanced keeps the two values as sliders.
   editors work by taps alone.
 - Positions have spoken labels that name the item and its direction ("Maps, right").
 - Touch targets are at least 48 dp. The outer ring's chips are 48 dp targets even where they draw smaller.
-- Reduced motion: the ring appears and re-centres without sliding. Reduced transparency: the glass surfaces fall back
+- Reduced motion: the ring appears without sliding. Reduced transparency: the glass surfaces fall back
   as everywhere else. The ring, cards and editors are drawn by `GlassSurface` at a weight.
 
 ## What is retired
@@ -169,7 +166,7 @@ Each slice is one issue. The order matters only where stated.
 
 1. **Retire half-folded handling**, keep the side-by-side split.
 2. **Eight fixed positions**: the stored ring becomes eight positions that may be empty, plus a shelf; old rings migrate.
-3. **Reach through**: the reducer without dwell timers; push through to enter, re-centre, Back behind you, release rules.
+3. **Reach through**: the reducer without dwell timers; push through to enter, Back behind you, release rules.
    Needs 2.
 4. **The outer ring**: quick actions and Edit. Needs 3.
 5. **All apps**: the position, the alphabet layout, More. Needs 3.
@@ -191,5 +188,5 @@ Each slice is one issue. The order matters only where stated.
 
 Marking menus (Kurtenbach and Buxton): eight directions are reliable for about two levels in one stroke. Multi-stroke
 marking menus (Zhao and Balakrishnan): re-centring between levels keeps eight directions accurate at three levels and
-uses less space, which is why each push re-centres. Pie menus (Hopkins): fixed positions are what make a radial menu
+uses less space, which is why each level is its own stroke from the same centre. Pie menus (Hopkins): fixed positions are what make a radial menu
 learnable. Pie Launcher and Niagara: a few favourites by position, everything else by the alphabet.
