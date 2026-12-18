@@ -45,6 +45,11 @@ enum class SettingKey(
         R.string.setting_summon_collections_keywords,
     ),
     SUMMON_HINTS(SettingsPage.SUMMON, R.string.setting_summon_hints, R.string.setting_summon_hints_keywords),
+    SUMMON_INVERT_MOTION(
+        SettingsPage.SUMMON,
+        R.string.setting_summon_invert_motion,
+        R.string.setting_summon_invert_motion_keywords,
+    ),
     SUMMON_DOCK(SettingsPage.SUMMON, R.string.setting_summon_dock, R.string.setting_summon_dock_keywords),
     SUMMON_DOCK_SHOWN(
         SettingsPage.SUMMON,

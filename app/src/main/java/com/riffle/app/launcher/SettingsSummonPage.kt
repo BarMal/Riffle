@@ -129,6 +129,13 @@ internal fun SettingsSummonPageContent(
             checked = summon.showHints,
             onCheckedChange = { on -> set(summon.copy(showHints = on)) },
         )
+        SettingsSwitchRow(
+            modifier = Modifier.settingAnchor(SettingKey.SUMMON_INVERT_MOTION),
+            title = SettingKey.SUMMON_INVERT_MOTION.label(),
+            subtitle = stringResource(R.string.settings_summon_invert_motion_subtitle),
+            checked = summon.invertRingMotion,
+            onCheckedChange = { on -> set(summon.copy(invertRingMotion = on)) },
+        )
         SummonDockSettings(summon, set)
     }
 

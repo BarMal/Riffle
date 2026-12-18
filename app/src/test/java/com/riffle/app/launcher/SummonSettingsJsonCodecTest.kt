@@ -62,6 +62,7 @@ class SummonSettingsJsonCodecTest {
             header = SummonHeader.HomeWidget(LauncherItemId("widget-3")),
             timings = SummonTimings(armMillis = 250, previewMillis = 400, acceptMillis = 500, slideMillis = 700),
             showHints = false,
+            invertRingMotion = true,
             iconSizeDp = 52,
             keepGesture = SummonKeepGesture.REST_TO_LOCK,
             dockMode = SummonDockMode.DOCKED,
@@ -112,6 +113,15 @@ class SummonSettingsJsonCodecTest {
             listOf(SummonSlot.Shortcut(SummonShortcut.Launcher(SummonLauncherAction.LIBRARY))),
             decodeLauncherSettings(saved.toString()).summon.slots,
         )
+    }
+
+    @Test
+    fun theRingsAnimationIsNotReversedInSettingsSavedBeforeTheChoice() {
+        val reversed = LauncherSettings(summon = SummonSettings(invertRingMotion = true))
+        val saved = JSONObject(encodeLauncherSettings(reversed))
+        assertEquals(true, decodeLauncherSettings(saved.toString()).summon.invertRingMotion)
+        saved.getJSONObject("summon").remove("invertRingMotion")
+        assertEquals(false, decodeLauncherSettings(saved.toString()).summon.invertRingMotion)
     }
 
     @Test

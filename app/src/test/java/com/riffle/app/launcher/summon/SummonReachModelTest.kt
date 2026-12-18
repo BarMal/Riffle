@@ -83,18 +83,25 @@ class SummonReachModelTest {
     }
 
     @Test
-    fun theRingOpensOutGoingInAndClosesInGoingBackOrWhileResting() {
-        val centre = RingPoint(100f, 100f)
-        val item = RingPoint(200f, 100f)
-        // Going in: the items start inside the ring and end in place.
-        assertEquals(true, reachSpread(start = 0.45f, appear = 0f, rest = 0f) < 1f)
-        assertEquals(1f, reachSpread(start = 0.45f, appear = 1f, rest = 0f), 0f)
-        // Going back: they start beyond it.
-        assertEquals(true, reachSpread(start = 1.4f, appear = 0f, rest = 0f) > 1f)
-        // Resting in the hub closes the ring in.
-        assertEquals(true, reachSpread(start = 1f, appear = 1f, rest = 1f) < 1f)
-        assertEquals(RingPoint(150f, 100f), item.spreadFrom(centre, 0.5f))
-        assertEquals(item, item.spreadFrom(centre, 1f))
+    fun aLevelsItemsComeInRoundTheRingFromWhereTheThumbCameInAndCountDownTheOtherWay() {
+        // Going in through position 2, going back out of position 5, and the ring's first opening.
+        assertEquals(2, reachSweepFrom(before = emptyList(), now = listOf(2)))
+        assertEquals(5, reachSweepFrom(before = listOf(2, 5), now = listOf(2)))
+        assertEquals(0, reachSweepFrom(before = emptyList(), now = emptyList()))
+        // Clockwise from 2: 2 first, 3 next, 1 last. Anticlockwise: 1 is next.
+        assertEquals(listOf(0, 1, 7), listOf(2, 3, 1).map { reachTurn(it, from = 2, clockwise = true) })
+        assertEquals(listOf(0, 7, 1), listOf(2, 3, 1).map { reachTurn(it, from = 2, clockwise = false) })
+        val sweep = ReachSweep(from = 2, restFrom = 6, clockwise = true)
+        // Part way in, the first is further in than the next, and the last has not started.
+        assertEquals(true, reachShown(2, sweep, appear = 0.3f, rest = 0f) > reachShown(3, sweep, 0.3f, 0f))
+        assertEquals(0f, reachShown(1, sweep, appear = 0.3f, rest = 0f), 0f)
+        assertEquals(List(8) { 1f }, List(8) { reachShown(it, sweep, appear = 1f, rest = 0f) })
+        // The countdown goes the other way round from where the thumb came from, and ends with nothing showing.
+        assertEquals(true, reachShown(6, sweep, appear = 1f, rest = 0.3f) < reachShown(5, sweep, 1f, 0.3f))
+        assertEquals(1f, reachShown(7, sweep, appear = 1f, rest = 0.3f), 0f)
+        assertEquals(List(8) { 0f }, List(8) { reachShown(it, sweep, appear = 1f, rest = 1f) })
+        assertEquals(1f, reachPop(1f), 0f)
+        assertEquals(true, reachPop(0f) < 1f)
     }
 
     @Test

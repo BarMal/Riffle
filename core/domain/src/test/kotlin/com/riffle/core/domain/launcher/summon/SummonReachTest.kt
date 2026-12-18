@@ -264,7 +264,7 @@ class SummonReachTest {
     }
 
     @Test
-    fun `nothing is pushed through in a new level until the thumb has come back in`() {
+    fun `nothing is pushed through in a new level until the thumb has come back inside the ring`() {
         val r = opened()
         r.move(toward(2, 400f))
         assertEquals(false, r.ring.armed)
@@ -274,7 +274,9 @@ class SummonReachTest {
         assertEquals(5, r.ring.aim)
         assertEquals(0, r.ring.chip)
         assertEquals(listOf(2), r.ring.path)
-        r.move(toward(5, 60f))
+        // Back inside the ring of items is enough: the thumb does not have to return to the centre.
+        r.move(toward(5, 250f))
+        assertNull(r.ring.restSince)
         assertEquals(true, r.ring.armed)
         r.move(toward(5, 400f))
         assertEquals(listOf(2, SummonReachLevels.MORE_STEP), r.ring.path)
@@ -288,8 +290,8 @@ class SummonReachTest {
         r.move(centre)
         val since = r.time
         assertEquals(since, r.ring.restSince)
-        assertEquals(since + config.backMillis, SummonReach.nextDeadline(r.phase, config))
-        r.tick(config.backMillis - 1L)
+        assertEquals(since + config.restMillis, SummonReach.nextDeadline(r.phase, config))
+        r.tick(config.restMillis - 1L)
         assertEquals(listOf(2), r.ring.path)
         r.tick(1)
         assertEquals(emptyList(), r.ring.path)
@@ -317,18 +319,24 @@ class SummonReachTest {
     }
 
     @Test
-    fun `resting on climbs out one level at a time`() {
+    fun `one rest goes up one level and going up again takes leaving the centre`() {
         val r = opened()
         r.move(toward(2, 400f))
         r.move(centre)
         r.move(toward(5, 400f))
         assertEquals(listOf(2, SummonReachLevels.MORE_STEP), r.ring.path)
         r.move(centre)
-        r.tick(config.backMillis.toLong())
+        r.tick(config.restMillis.toLong())
         assertEquals(listOf(2), r.ring.path)
         assertEquals(listOf(2), r.ring.entryPositions)
-        assertEquals(r.time, r.ring.restSince)
-        r.tick(config.backMillis.toLong())
+        // Staying put, however long and however the thumb shifts in the centre, goes no further.
+        assertNull(r.ring.restSince)
+        r.move(toward(0, 20f))
+        r.tick(10_000)
+        assertEquals(listOf(2), r.ring.path)
+        r.move(toward(7, 150f))
+        r.move(centre)
+        r.tick(config.restMillis.toLong())
         assertEquals(emptyList(), r.ring.path)
     }
 

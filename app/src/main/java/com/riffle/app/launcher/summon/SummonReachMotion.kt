@@ -26,12 +26,15 @@ internal fun summonReachMotionMillis(
 ): Int = if (reducedMotion) 0 else slideMillis / MOTION_DIVISOR
 
 /**
- * The ring's timings. [motionMillis]: how long it takes to fade a new level in (0 for no motion). [backMillis]: how
- * long a rest in the hub takes to go back up, for the hub's fill.
+ * The ring's timings. [motionMillis]: how long the ring's own motion takes (0 for no motion). [backMillis]: how long a
+ * rest in the hub takes to go back up once the thumb has stayed there [settleMillis], for the hub's fill and the
+ * countdown. [clockwise]: which way round a level's items come in; they go out the other way.
  */
 internal class SummonReachTiming(
     val motionMillis: Int = 0,
     val backMillis: Int = 0,
+    val settleMillis: Int = 0,
+    val clockwise: Boolean = true,
 )
 
 private fun <T> motionSpec(millis: Int): AnimationSpec<T> = if (millis <= 0) snap<T>() else tween<T>(millis)
@@ -57,62 +60,20 @@ internal fun rememberReachAppear(
     return appear.asState()
 }
 
-/** How far out a level's items start when the ring went into it: they open out from the hub. */
-private const val ENTER_FROM = 0.45f
-
-/** How far out a level's items start when the ring came back up to it: they close in from beyond the ring. */
-private const val BACK_FROM = 1.4f
-
-/** How far the ring has closed in on the hub when a rest there is complete. */
-private const val REST_COLLAPSE = 0.6f
-
 /**
- * Where a level's items start, as a fraction of the ring's radius, when the level at [path] appears: inside the ring
- * after going in (the level opens out of the hub), beyond it after going back (the ring closes in on the level
- * above), and in place when the ring first opens.
- */
-@Composable
-internal fun rememberReachSpreadStart(path: List<Int>): Float {
-    val depth = remember { intArrayOf(path.size) }
-    return remember(path) {
-        val was = depth[0]
-        depth[0] = path.size
-        when {
-            path.size > was -> ENTER_FROM
-            path.size < was -> BACK_FROM
-            else -> 1f
-        }
-    }
-}
-
-/**
- * How far out the items sit, as a fraction of the ring's radius: from [start] to their places as the level [appear]s,
- * and closing in on the hub as a rest there fills ([rest], 0..1), so going back is seen coming.
- */
-internal fun reachSpread(
-    start: Float,
-    appear: Float,
-    rest: Float,
-): Float = (start + (1f - start) * appear) * (1f - REST_COLLAPSE * rest)
-
-/** [point] moved towards or away from [centre] by [spread]. */
-internal fun RingPoint.spreadFrom(
-    centre: RingPoint,
-    spread: Float,
-): RingPoint = RingPoint(centre.x + (x - centre.x) * spread, centre.y + (y - centre.y) * spread)
-
-/**
- * 0..1 over [millis] while the thumb rests in the hub (since [restSince]); 0 when it is not resting.
+ * 0..1 over [millis] while the thumb rests in the hub (since [restSince]), starting once it has stayed [settleMillis];
+ * 0 when it is not resting.
  */
 @Composable
 internal fun rememberReachRest(
     restSince: Long?,
+    settleMillis: Int,
     millis: Int,
 ): State<Float> {
     val fill = remember { Animatable(0f) }
     LaunchedEffect(restSince) {
         fill.snapTo(0f)
-        if (restSince != null) fill.animateTo(1f, tween(millis, easing = LinearEasing))
+        if (restSince != null) fill.animateTo(1f, tween(millis, delayMillis = settleMillis, easing = LinearEasing))
     }
     return fill.asState()
 }

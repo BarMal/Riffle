@@ -37,7 +37,7 @@ A *move* is one aim: a slide to a position, ended by a push through or by lettin
 | Lets go on a category, or in the centre | The ring closes. Nothing else happens. |
 | Lets go without ever having left the centre, at the top level | The Summon menu, in three parts: what is on the ring (icons), where to go (Search, Library, Stream, less what the ring already holds) and what to set up (edit the ring, ring settings, Settings, turn off Summon). |
 | Pushes through an item that holds more | Its level opens around the same centre. |
-| Rests in the centre of a level (450 ms by default, in Feel > Advanced) | The level above opens around the same centre. The hub is a back arrow; its ring fills and the items draw in towards it while the thumb rests, and resting on goes up again. |
+| Rests in the centre of a level (450 ms by default, in Feel > Advanced) | The level above opens around the same centre. The hub is a back arrow. The count starts once the thumb has stayed in the centre for a moment (200 ms), so crossing it on the way elsewhere starts nothing; then the hub's ring fills and the items go out one by one. One rest goes up one level: going up again takes leaving the centre and resting there again. |
 
 The ring opens under the thumb and does not move for the rest of the gesture: every level is drawn around that
 centre, whole, its eight positions where they always are, and aim is always measured from it. A path is therefore a
@@ -117,8 +117,13 @@ app's shortcut) is drawn bare; anything else (a folder, All apps, More, a glance
 that size. A shortcut wears its own icon (the one its app published for it), falling back to the app's icon when it
 has none; Open wears the app's icon.
 
-A level opens out from the hub when it is entered and closes in from beyond the ring when it is gone back to, so the
-two directions read differently. With reduced motion only the hub's fill shows.
+A level's items pop in one after another clockwise round the ring, starting where the thumb came in. While the thumb
+rests in the hub they go out one after another anticlockwise, starting where the thumb came from, as the countdown to
+going back. "Reverse the ring's animation" in Summon's settings swaps the two directions. With reduced motion only
+the hub's fill shows.
+
+After going into a level, a push out counts again as soon as the thumb has come back inside the ring of items; it
+does not have to return to the centre.
 
 ## Editing
 
