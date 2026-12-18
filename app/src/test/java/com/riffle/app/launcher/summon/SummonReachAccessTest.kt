@@ -20,7 +20,12 @@ class SummonReachAccessTest {
 
     private val model =
         SummonReachModel(
-            listOf(entryApp("maps"), null, work, glance, null, null, allApps, null).map { it?.let(::reachOf) },
+            listOf(entryApp("maps"), null, work, glance, null, null, allApps, null).map {
+                it?.let {
+                        entry ->
+                    reachOf(entry, "Open")
+                }
+            },
         )
 
     private val items = summonReachAccessItems(model)

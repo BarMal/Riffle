@@ -1,5 +1,8 @@
 package com.riffle.app.launcher.summon
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -8,8 +11,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,9 +44,9 @@ private val HUB_SIZE: Dp = 44.dp
 private val DOT_SIZE: Dp = 14.dp
 
 /**
- * The open reach-through ring: the eight positions of the level showing around the ring's centre (items, Back, More,
- * and at the top faint markers where a position is empty), the hub with the level's own glyph below the top, the aimed
- * item's outer ring, and the dot where the thumb really is (the ring stops at a screen edge; the dot does not).
+ * The open reach-through ring: the eight positions of the level showing around the ring's centre (items, More, and at
+ * the top faint markers where a position is empty), the hub with the level's own glyph below the top (it fills while
+ * the thumb rests there, then the ring goes back up), the aimed item's outer ring, and the dot where the thumb is.
  */
 @Composable
 internal fun SummonReachRing(
@@ -49,22 +55,22 @@ internal fun SummonReachRing(
     appIconLoader: AppIconLoader,
     look: SummonRingLook,
     outerRadius: Float,
-    /** How long the ring takes to slide to a new centre and to fade a new level in; 0 for no motion. */
-    motionMillis: Int = 0,
+    timing: SummonReachTiming = SummonReachTiming(),
     /** Whether the aimed item's outer ring is drawn; off while carrying an app, which only picks a position. */
     showChips: Boolean = true,
 ) {
     val slots = model.plan.levels.slots(phase.path, phase.entryPositions)
     val half = with(LocalDensity.current) { SUMMON_SLOT_SIZE.toPx() / 2f }
+    val motionMillis = timing.motionMillis
     val appear = rememberReachAppear(phase.path, motionMillis)
-    if (phase.path.isNotEmpty()) ReachHub(phase, model, appIconLoader, motionMillis)
+    if (phase.path.isNotEmpty()) ReachHub(phase, model, appIconLoader, timing)
     slots.forEachIndexed { position, slot ->
         val at = rememberReachPoint(phase.layout.position(position), motionMillis)
         val place = Modifier.offset { at.toTopLeft(half) }.graphicsLayer { alpha = appear.value }
         ReachSlot(slot, position, phase, model, appIconLoader, look, place)
     }
     val aimed = phase.aim?.let { slots[it] as? SummonReachSlot.Item }
-    if (aimed != null && showChips) SummonReachChips(phase, aimed, model, appIconLoader, outerRadius)
+    if (aimed != null && showChips) SummonReachChips(phase, aimed, model, outerRadius)
     ReachDot(phase.finger)
 }
 
@@ -83,14 +89,6 @@ private fun ReachSlot(
     val direction = reachDirectionLabel(position)
     when (slot) {
         SummonReachSlot.Empty -> if (phase.path.isEmpty()) ReachGhost(place) else Unit
-        SummonReachSlot.Back ->
-            ReachGlyph(
-                aimed = aimed,
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                size = look.iconSize,
-                description = stringResource(R.string.summon_reach_back_description, direction),
-                modifier = place,
-            )
         is SummonReachSlot.Item ->
             if (slot.item.role == SummonReachRole.MORE) {
                 val more = stringResource(R.string.summon_reach_more)
@@ -143,23 +141,38 @@ private fun ReachGlyph(
     }
 }
 
-/** The level you are in, at the ring's centre: the item that was pushed through. */
+/**
+ * The level you are in, at the ring's centre: the item that was pushed through. While the thumb rests on it a ring
+ * fills round it over [backMillis] and it shows the way back; when the ring is full the level above opens.
+ */
 @Composable
 private fun ReachHub(
     phase: SummonReachPhase.Open,
     model: SummonReachModel,
     appIconLoader: AppIconLoader,
-    motionMillis: Int,
+    timing: SummonReachTiming,
 ) {
     val parent = model.entryAt(phase.path.dropLastWhile { it == SummonReachLevels.MORE_STEP }) ?: return
     val half = with(LocalDensity.current) { HUB_SIZE.toPx() / 2f }
-    val centre = rememberReachPoint(phase.layout.centre, motionMillis)
-    GlassSurface(
-        modifier = Modifier.offset { centre.toTopLeft(half) }.size(HUB_SIZE),
-        weight = GlassWeight.Thin,
-        shape = CircleShape,
-    ) {
-        Box(Modifier.size(HUB_SIZE), contentAlignment = Alignment.Center) { SlotGlyph(parent, appIconLoader) }
+    val centre = rememberReachPoint(phase.layout.centre, timing.motionMillis)
+    val rest = phase.restSince
+    val fill = remember { Animatable(0f) }
+    LaunchedEffect(rest) {
+        fill.snapTo(0f)
+        if (rest != null) fill.animateTo(1f, tween(timing.backMillis, easing = LinearEasing))
+    }
+    val back = stringResource(R.string.summon_reach_back)
+    Box(Modifier.offset { centre.toTopLeft(half) }.size(HUB_SIZE), contentAlignment = Alignment.Center) {
+        GlassSurface(modifier = Modifier.size(HUB_SIZE), weight = GlassWeight.Thin, shape = CircleShape) {
+            Box(Modifier.size(HUB_SIZE), contentAlignment = Alignment.Center) {
+                if (rest == null) {
+                    SlotGlyph(parent, appIconLoader)
+                } else {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = back)
+                }
+            }
+        }
+        if (rest != null) CircularProgressIndicator(progress = { fill.value }, modifier = Modifier.size(HUB_SIZE))
     }
 }
 

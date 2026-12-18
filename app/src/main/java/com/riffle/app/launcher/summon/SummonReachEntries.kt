@@ -1,6 +1,5 @@
 package com.riffle.app.launcher.summon
 
-import com.riffle.app.launcher.LauncherShellAction
 import com.riffle.core.domain.launcher.apps.AppVisibility
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.glance.GlanceWidgetKind
@@ -8,11 +7,12 @@ import com.riffle.core.domain.launcher.home.HomeLayout
 import com.riffle.core.domain.launcher.notifications.AppNotificationGroup
 import com.riffle.core.domain.launcher.summon.MAX_SUMMON_SLOT_COUNT
 import com.riffle.core.domain.launcher.summon.SummonAppEntry
+import com.riffle.core.domain.launcher.summon.SummonAppNode
 import com.riffle.core.domain.launcher.summon.SummonRingNode
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.allAppsTree
-import com.riffle.core.domain.launcher.summon.toRingNodes
+import com.riffle.core.domain.launcher.summon.withCategoriesForRing
 
 internal const val ALL_APPS_ID = "all-apps"
 
@@ -21,6 +21,8 @@ internal class SummonReachLabels(
     val glance: (GlanceWidgetKind) -> String,
     val favourites: String,
     val allApps: String,
+    /** What an app's own first item is called: the one that opens it. */
+    val open: String,
 )
 
 /** Everything the ring is built from: the settings, Home, what is installed, and the extras the entries use. */
@@ -59,32 +61,56 @@ private fun reachOfSlot(
                 notifications = source.notifications,
                 extras = source.extras,
             ).entry(emptyList(), 0)
-            ?.let(::reachOf)
+            ?.let { reachOf(it, source.labels.open) }
     }
 
-/** [entry] with its own level: an app's quick actions, a collection's or Favourites' items. */
-internal fun reachOf(entry: SummonEntry): ReachEntry =
+/**
+ * [entry] with its own level: a collection's or Favourites' items, or for an app the item that opens it ([open] is
+ * its name) followed by its quick actions. Every app is a branch; opening it is the first thing inside.
+ */
+internal fun reachOf(
+    entry: SummonEntry,
+    open: String,
+): ReachEntry =
     when (entry) {
-        is SummonEntry.App -> parentReach(entry, entry.actions) { SummonRingNode.App(entry.identity, entry.label, it) }
+        is SummonEntry.App -> appReach(entry, open)
         is SummonEntry.Folder ->
-            parentReach(entry, entry.items) { SummonRingNode.Category(entry.label, it, entry.collection) }
-        is SummonEntry.Favourites -> parentReach(entry, entry.apps) { SummonRingNode.Category(entry.label, it) }
+            parentReach(entry, entry.items, open) { SummonRingNode.Category(entry.label, it, entry.collection) }
+        is SummonEntry.Favourites -> parentReach(entry, entry.apps, open) { SummonRingNode.Category(entry.label, it) }
         is SummonEntry.Action -> ReachEntry(entry, SummonRingNode.Action(entry.label))
         is SummonEntry.Glance -> ReachEntry(entry, SummonRingNode.Action(entry.label))
     }
 
+private fun appReach(
+    entry: SummonEntry.App,
+    open: String,
+): ReachEntry {
+    val kids = listOf(openReach(entry, open)) + entry.actions.map { ReachEntry(it, SummonRingNode.Action(it.label)) }
+    return ReachEntry(entry, SummonRingNode.App(entry.identity, entry.label, kids.map { it.node }), kids)
+}
+
+/** The item inside [app] that opens it: drawn as the app, named [open]. */
+private fun openReach(
+    app: SummonEntry.App,
+    open: String,
+): ReachEntry = ReachEntry(SummonEntry.App(app.identity, open), SummonRingNode.Action(open))
+
 private fun parentReach(
     entry: SummonEntry,
     items: List<SummonEntry>,
+    open: String,
     node: (List<SummonRingNode>) -> SummonRingNode,
 ): ReachEntry {
-    val kids = items.map(::reachOf)
+    val kids = items.map { reachOf(it, open) }
     return ReachEntry(entry, node(kids.map { it.node }), kids)
 }
 
-/** All apps: the layout's tree of categories and apps, every app carrying its quick actions. */
+/**
+ * All apps: the layout's tree of categories and apps. With Categories chosen and none made yet it shows the suggested
+ * ones, so the choice shows on the ring at once.
+ */
 private fun allAppsReach(source: SummonReachSource): ReachEntry {
-    val settings = source.settings
+    val settings = source.settings.withCategoriesForRing(source.installed)
     val apps =
         source.installed
             .filter { it.enabled && it.visibility == AppVisibility.VISIBLE }
@@ -98,33 +124,28 @@ private fun allAppsReach(source: SummonReachSource): ReachEntry {
             order = settings.categoryOrder,
             rank = settings.usageRank::rankOf,
         )
-    val actions = source.extras.actions
-    val nodes = tree.toRingNodes { id -> actions.actionsOf(id).map { SummonRingNode.Action(it.label) } }
-    val kids = nodes.map { allAppsChild(it, actions) }
+    val kids = tree.map { allAppsChild(it, source) }
     val label = source.labels.allApps
     return ReachEntry(
         entry = SummonEntry.Folder(ALL_APPS_ID, label, kids.map { it.entry }),
-        node = SummonRingNode.Category(label, nodes),
+        node = SummonRingNode.Category(label, kids.map { it.node }),
         children = kids,
     )
 }
 
 private fun allAppsChild(
-    node: SummonRingNode,
-    actions: SummonAppActionSource,
+    node: SummonAppNode,
+    source: SummonReachSource,
 ): ReachEntry =
     when (node) {
-        is SummonRingNode.App -> {
-            val own = actions.actionsOf(node.identity)
-            val entry = SummonEntry.App(node.identity, node.label, actions = own)
-            ReachEntry(entry, node, own.mapIndexed { i, action -> ReachEntry(action, node.children[i]) })
+        is SummonAppNode.App -> {
+            val own = source.extras.actions.actionsOf(node.identity)
+            appReach(SummonEntry.App(node.identity, node.label, actions = own), source.labels.open)
         }
-        is SummonRingNode.Category -> {
-            val kids = node.children.map { allAppsChild(it, actions) }
+        is SummonAppNode.Group -> {
+            val kids = node.children.map { allAppsChild(it, source) }
             val id = "all:${node.collection?.value ?: node.label}"
             val folder = SummonEntry.Folder(id, node.label, kids.map { it.entry }, collection = node.collection)
-            ReachEntry(folder, node, kids)
+            ReachEntry(folder, SummonRingNode.Category(node.label, kids.map { it.node }, node.collection), kids)
         }
-        is SummonRingNode.Action ->
-            ReachEntry(SummonEntry.Action(null, node.label, LauncherShellAction.OpenAppDrawer), node)
     }

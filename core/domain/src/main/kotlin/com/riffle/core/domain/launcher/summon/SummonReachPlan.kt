@@ -73,11 +73,8 @@ class SummonReachPlan(
     /** Whether the level inside [node] is ordered (a category's), rather than an app's fan of actions. */
     fun ordered(node: SummonRingNode): Boolean = node is SummonRingNode.Category
 
-    /** The outer ring's chips for the item in [slot] of the level at [path], by offset from straight on. */
-    fun chipsOf(
-        path: List<Int>,
-        slot: SummonReachSlot.Item,
-    ): Map<Int, SummonOuterChip> = SummonReachMove.chipsOf(path, slot.step, slot.item, levels)
+    /** The outer ring's chips for the item in [slot], by offset from straight on. */
+    fun chipsOf(slot: SummonReachSlot.Item): Map<Int, SummonOuterChip> = SummonOuterRing.chipsFor(slot.item)
 
     private fun itemOf(node: SummonRingNode): SummonReachItem =
         SummonReachItem(roleOf(node), node.children.size, ordered(node))

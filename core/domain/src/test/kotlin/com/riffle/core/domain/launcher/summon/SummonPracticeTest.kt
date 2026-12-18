@@ -84,9 +84,9 @@ class SummonPracticeTest {
         val finger = toward(2, 400f)
         r.move(finger)
         assertEquals(SummonPracticeResult.WentInto("Tools"), r.result)
-        // Back is opposite the entry position: the thumb comes back in and pushes out the other side.
+        // Resting in the centre goes back up.
         r.move(centre)
-        r.move(toward(6, 150f))
+        r.send(SummonReachEvent.Tick(1_000_000))
         assertEquals(SummonPracticeResult.WentBack, r.result)
     }
 

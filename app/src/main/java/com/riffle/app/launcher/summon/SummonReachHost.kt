@@ -79,9 +79,18 @@ internal fun rememberSummonReach(
     val context = LocalContext.current
     val favourites = stringResource(R.string.summon_favourites)
     val allApps = stringResource(R.string.summon_reach_all_apps)
+    val open = stringResource(R.string.summon_reach_open)
     val model =
-        remember(settings, state.homeLayout, state.installedApps, state.notificationGroupsByApp, extras, allApps) {
-            val labels = SummonReachLabels({ kind -> context.getString(kind.labelRes()) }, favourites, allApps)
+        remember(
+            settings,
+            state.homeLayout,
+            state.installedApps,
+            state.notificationGroupsByApp,
+            extras,
+            allApps,
+            open,
+        ) {
+            val labels = SummonReachLabels({ kind -> context.getString(kind.labelRes()) }, favourites, allApps, open)
             summonReachModel(
                 SummonReachSource(
                     settings,
@@ -93,7 +102,7 @@ internal fun rememberSummonReach(
                 ),
             )
         }
-    val config = rememberSummonReachConfig(window, settings.feel)
+    val config = rememberSummonReachConfig(window, settings.feel, settings.timings.acceptMillis)
     val latest = rememberUpdatedState(ReachInputs(haptics, onAction, model, config, settings))
     val controller =
         remember {
@@ -120,11 +129,12 @@ internal fun rememberSummonReach(
 private fun rememberSummonReachConfig(
     window: SummonReachWindow,
     feel: SummonFeel,
+    backMillis: Int,
 ): SummonReachConfig {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val touchSlop = LocalViewConfiguration.current.touchSlop
-    return remember(window.width, window.height, window.insets, feel, density, layoutDirection, touchSlop) {
+    return remember(window.width, window.height, window.insets, feel, backMillis, density, layoutDirection, touchSlop) {
         with(density) {
             val half = SUMMON_SLOT_SIZE.toPx() / 2f
             val insets = window.insets
@@ -144,6 +154,7 @@ private fun rememberSummonReachConfig(
                 pushThrough = feel.pushThroughDp.dp.toPx(),
                 touchSlop = touchSlop,
                 outerRadius = radius + REACH_OUTER_GAP.toPx(),
+                backMillis = backMillis,
             )
         }
     }

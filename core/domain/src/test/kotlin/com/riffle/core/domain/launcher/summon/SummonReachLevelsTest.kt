@@ -28,15 +28,12 @@ class SummonReachLevelsTest {
             }
         }
 
-    private fun backAt(slots: List<SummonReachSlot>): Int = slots.indexOf(SummonReachSlot.Back)
-
     @Test
     fun `the top level maps item i to position i and leaves null positions empty`() {
         val tree = SummonReachTree(List(8) { if (it % 2 == 0) app else null }) { emptyList() }
         val slots = SummonReachLevels(tree).slots(emptyList(), emptyList())
         assertEquals(listOf(0, null, 2, null, 4, null, 6, null), steps(slots))
         assertEquals(SummonReachSlot.Empty, slots[1])
-        assertEquals(0, slots.count { it == SummonReachSlot.Back })
     }
 
     @Test
@@ -45,35 +42,41 @@ class SummonReachLevelsTest {
     }
 
     @Test
-    fun `back sits opposite the entry position`() {
-        val levels = SummonReachLevels(treeWith(3, ordered = false))
-        for (entry in 0 until 8) {
-            assertEquals((entry + 4) % 8, backAt(levels.slots(listOf(1), listOf(entry))))
+    fun `the position opposite the entry stays empty`() {
+        for (ordered in listOf(false, true)) {
+            val levels = SummonReachLevels(treeWith(7, ordered))
+            for (entry in 0 until 8) {
+                assertEquals(SummonReachSlot.Empty, levels.slots(listOf(1), listOf(entry))[(entry + 4) % 8])
+            }
         }
+    }
+
+    @Test
+    fun `only a level that is not ordered is a fan`() {
+        assertEquals(true, SummonReachLevels(treeWith(3, ordered = false)).fans(listOf(1)))
+        assertEquals(false, SummonReachLevels(treeWith(3, ordered = true)).fans(listOf(1)))
+        assertEquals(false, SummonReachLevels(treeWith(3, ordered = false)).fans(emptyList()))
     }
 
     @Test
     fun `a fan puts the first item straight on then alternates either side`() {
         val levels = SummonReachLevels(treeWith(5, ordered = false))
         val slots = levels.slots(listOf(1), listOf(0))
-        // Items 0..4 at 0, 1, 7, 2, 6; Back at 4.
+        // Items 0..4 at 0, 1, 7, 2, 6.
         assertEquals(listOf(0, 1, 3, null, null, null, 4, 2), steps(slots))
-        assertEquals(4, backAt(slots))
         val turned = levels.slots(listOf(1), listOf(6))
-        // Entry 6: items at 6, 7, 5, 0, 4; Back at 2.
+        // Entry 6: items at 6, 7, 5, 0, 4.
         assertEquals(listOf(3, null, null, null, 4, 2, 0, 1), steps(turned))
-        assertEquals(2, backAt(turned))
     }
 
     @Test
-    fun `an ordered level runs clockwise starting just after back`() {
+    fun `an ordered level runs clockwise starting just past the opposite position`() {
         val levels = SummonReachLevels(treeWith(3, ordered = true))
         val slots = levels.slots(listOf(1), listOf(2))
-        // Entry 2: Back at 6, items at 7, 0, 1.
+        // Entry 2: items at 7, 0, 1.
         assertEquals(listOf(1, 2, null, null, null, null, null, 0), steps(slots))
-        assertEquals(6, backAt(slots))
         val top = levels.slots(listOf(1), listOf(0))
-        // Entry 0: Back at 4, items at 5, 6, 7.
+        // Entry 0: items at 5, 6, 7.
         assertEquals(listOf(null, null, null, null, null, 0, 1, 2), steps(top))
     }
 
@@ -104,7 +107,6 @@ class SummonReachLevelsTest {
         // Ordered from entry 3: the seventh shown item is at (3 + 5 + 6) % 8 = 6.
         assertEquals(more, top[6])
         val inside = levels.slots(listOf(1, SummonReachLevels.MORE_STEP), listOf(3, 6))
-        assertEquals((6 + 4) % 8, backAt(inside))
         val insideSteps = inside.filterIsInstance<SummonReachSlot.Item>().map { it.step }.sorted()
         assertEquals(listOf(6, 7, 8, 9, 10, 11, 12), insideSteps)
     }

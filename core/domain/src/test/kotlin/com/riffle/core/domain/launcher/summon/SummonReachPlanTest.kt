@@ -61,9 +61,9 @@ class SummonReachPlanTest {
     fun theLevelsPutMoreWhereThePlanSaysItIs() {
         val more = SummonReachLevels.MORE_STEP
         val levels = plan.levels
-        // Entered the category through position 2: Back is at 6, items run clockwise from 7, More ends at 5.
+        // Entered the category through position 2: items run clockwise from 7, More ends at 5.
         val slots = levels.slots(listOf(2), listOf(2))
-        assertEquals(SummonReachSlot.Back, slots[6])
+        assertEquals(SummonReachSlot.Empty, slots[6])
         val last = slots[5] as SummonReachSlot.Item
         assertEquals(more, last.step)
         assertEquals(SummonReachRole.MORE, last.item.role)
@@ -72,10 +72,9 @@ class SummonReachPlanTest {
     @Test
     fun chipsComeFromTheItemsChildren() {
         val slot = plan.levels.slots(emptyList(), emptyList())[0] as SummonReachSlot.Item
-        val chips = plan.chipsOf(emptyList(), slot)
+        val chips = plan.chipsOf(slot)
         assertEquals(SummonOuterChip.Edit, chips[SummonOuterRing.EDIT_OFFSET])
-        assertEquals(SummonOuterChip.Child(0), chips[1])
-        assertEquals(SummonOuterChip.Child(1), chips[2])
+        assertEquals(SummonOuterChip.GoIn, chips[SummonOuterRing.GO_OFFSET])
     }
 
     @Test
