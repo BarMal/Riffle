@@ -52,7 +52,13 @@ internal fun SummonReachOverlay(
         appIconLoader = appIconLoader,
         look = SummonRingLook(settings.iconSizeDp.dp, reduced),
         outerRadius = session.config.outerRadius,
-        timing = SummonReachTiming(motionMillis, session.config.backMillis),
+        timing =
+            SummonReachTiming(
+                motionMillis = motionMillis,
+                backMillis = session.config.backMillis,
+                settleMillis = session.config.settleMillis,
+                clockwise = !settings.invertRingMotion,
+            ),
         showChips = !dropping,
     )
     val words = SummonReachWords(stringResource(R.string.summon_reach_more))

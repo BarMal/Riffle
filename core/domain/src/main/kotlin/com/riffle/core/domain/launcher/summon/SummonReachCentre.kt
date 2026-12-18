@@ -37,13 +37,13 @@ internal object SummonReachCentre {
         return angles.indices.minBy { abs(wrap(direction - angles[it])) }
     }
 
-    /** Whether [finger] is far enough inside the push-through distance of [centre] for a push to count. */
-    fun near(
+    /**
+     * Whether [finger] has come back inside the ring of items around [centre], after which a push out counts again.
+     * Sliding from one item to the next passes inside it; staying out beyond the items does not.
+     */
+    fun inside(
         centre: RingPoint,
         finger: RingPoint,
         config: SummonReachConfig,
-    ): Boolean = centre.distanceTo(finger) < config.pushThrough * REARM_FRACTION
+    ): Boolean = centre.distanceTo(finger) < config.radius
 }
-
-/** How far inside the push-through distance the finger must come before a push counts again. */
-private const val REARM_FRACTION = 0.75f

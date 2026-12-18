@@ -33,6 +33,7 @@ internal fun encodeSummonSettings(settings: SummonSettings): JSONObject =
         .put("collections", JSONArray().apply { settings.collections.forEach { put(encodeCollection(it)) } })
         .put("header", encodeSummonHeader(settings.header))
         .put("showHints", settings.showHints)
+        .put("invertRingMotion", settings.invertRingMotion)
         .put("iconSizeDp", settings.iconSizeDp)
         .put("keepGesture", settings.keepGesture.name)
         .put("dockMode", settings.dockMode.name)
@@ -75,6 +76,7 @@ internal fun JSONObject.toSummonSettings(defaults: SummonSettings): SummonSettin
                 ?: defaults.collections,
         header = optJSONObject("header")?.toSummonHeader() ?: defaults.header,
         showHints = optBoolean("showHints", defaults.showHints),
+        invertRingMotion = optBoolean("invertRingMotion", defaults.invertRingMotion),
         iconSizeDp = optInt("iconSizeDp", defaults.iconSizeDp).coerceIn(SUMMON_ICON_SIZE_DP_RANGE),
         keepGesture = optEnum("keepGesture", defaults.keepGesture),
         dockMode = optEnum("dockMode", defaults.dockMode),

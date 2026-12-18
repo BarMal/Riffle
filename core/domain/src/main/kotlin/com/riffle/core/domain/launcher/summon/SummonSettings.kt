@@ -116,6 +116,8 @@ data class SummonSettings(
     val timings: SummonTimings = SummonTimings(),
     /** The short lines that say what letting go will do (on the ring and the readout). */
     val showHints: Boolean = true,
+    /** A level's items come in anticlockwise and count down clockwise, in place of the other way round. */
+    val invertRingMotion: Boolean = false,
     /** How big each app icon on the ring and the Favourites row draws; the touch target stays the slot's. */
     val iconSizeDp: Int = DEFAULT_SUMMON_ICON_SIZE_DP,
     val keepGesture: SummonKeepGesture = SummonKeepGesture.PUSH_THROUGH,

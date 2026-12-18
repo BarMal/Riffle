@@ -2,9 +2,11 @@ package com.riffle.core.domain.launcher.summon
 
 /**
  * Pixel sizes and timings for the reach-through gesture. [deadZone]: the centre radius where nothing is aimed.
- * [pushThrough]: how near the centre the finger comes back before it can push into another level. [touchSlop]: how
+ * [pushThrough]: the Feel setting's push distance, which the ring no longer reads: a push counts again once the
+ * finger is back inside [radius]. [touchSlop]: how
  * far a press may wander before the ring arms and still count as a hold. [outerRadius]: the outer ring's radius.
- * [backMillis]: how long the finger rests in the centre of a level before the ring goes back up one.
+ * [backMillis]: how long the finger rests in the centre of a level before the ring goes back up one, counted once it
+ * has stayed there for [settleMillis], so that crossing the centre on the way elsewhere starts nothing.
  */
 data class SummonReachConfig(
     val armMillis: Int,
@@ -17,9 +19,14 @@ data class SummonReachConfig(
     val outerRadius: Float,
     val hysteresisDegrees: Float = DEFAULT_HYSTERESIS_DEGREES,
     val backMillis: Int = DEFAULT_BACK_MILLIS,
-)
+    val settleMillis: Int = DEFAULT_SETTLE_MILLIS,
+) {
+    /** How long a rest in the centre lasts in all before the ring goes back. */
+    val restMillis: Int get() = settleMillis + backMillis
+}
 
 const val DEFAULT_BACK_MILLIS: Int = 450
+const val DEFAULT_SETTLE_MILLIS: Int = 200
 
 sealed interface SummonReachEvent {
     data class Down(
@@ -60,7 +67,8 @@ sealed interface SummonReachPhase {
      * Every level is drawn around the same [centre]. [armed] is false after going in or back, while the finger is still
      * out where it pushed: nothing is pushed through until it has come back in. [mute] is the position the finger
      * already sat on when a level opened: it is not aimed at until the finger has left it. [restSince] is when the
-     * finger came to rest in the centre of a level below the top; resting there long enough goes back up one.
+     * finger came to rest in the centre of a level below the top; resting there long enough goes back up one, after
+     * which [restSpent] holds until the finger has left the centre.
      */
     data class Open(
         val centre: RingPoint,
@@ -75,6 +83,7 @@ sealed interface SummonReachPhase {
         val armed: Boolean = true,
         val mute: Int? = null,
         val restSince: Long? = null,
+        val restSpent: Boolean = false,
     ) : SummonReachPhase
 }
 
@@ -164,7 +173,7 @@ object SummonReach {
         when (phase) {
             SummonReachPhase.Idle -> null
             is SummonReachPhase.Pending -> phase.downAtMillis + config.armMillis
-            is SummonReachPhase.Open -> phase.restSince?.let { it + config.backMillis }
+            is SummonReachPhase.Open -> phase.restSince?.let { it + config.restMillis }
         }
 
     /** The ring drawn around [centre]: eight positions clockwise from the top, kept inside the bounds. */
@@ -197,8 +206,8 @@ object SummonReach {
             is SummonReachPhase.Pending ->
                 if (now - phase.downAtMillis >= config.armMillis) arm(phase, config) else SummonReachStep(phase)
             is SummonReachPhase.Open -> {
-                val rested = phase.restSince?.let { now - it >= config.backMillis } ?: false
-                if (rested) SummonReachMove.back(phase, now, config) else SummonReachStep(phase)
+                val rested = phase.restSince?.let { now - it >= config.restMillis } ?: false
+                if (rested) SummonReachMove.back(phase, config) else SummonReachStep(phase)
             }
         }
 

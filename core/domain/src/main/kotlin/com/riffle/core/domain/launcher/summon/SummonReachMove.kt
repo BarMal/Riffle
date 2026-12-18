@@ -38,8 +38,9 @@ internal object SummonReachMove {
                 outer = outer,
                 chip = chip,
                 leftCentre = phase.leftCentre || distance >= config.deadZone,
-                armed = phase.armed || SummonReachCentre.near(phase.centre, finger, config),
+                armed = phase.armed || SummonReachCentre.inside(phase.centre, finger, config),
                 restSince = restSince(phase, distance, event.atMillis, config),
+                restSpent = restSpent(phase, distance, config),
             )
         val goesIn = next.armed && target != null && chip != null && target.chips[chip] == SummonOuterChip.GoIn
         val effects = effectsOf(phase, next)
@@ -56,13 +57,26 @@ internal object SummonReachMove {
         }
     }
 
-    /** Since when the finger has rested in the centre of a level below the top; null anywhere else. */
+    /**
+     * Since when the finger has rested in the centre of a level below the top; null anywhere else, and null after a
+     * rest has gone back until the finger has left the centre and come back.
+     */
     private fun restSince(
         phase: SummonReachPhase.Open,
         distance: Float,
         atMillis: Long,
         config: SummonReachConfig,
-    ): Long? = if (phase.path.isEmpty() || distance >= config.deadZone) null else phase.restSince ?: atMillis
+    ): Long? {
+        val resting = phase.path.isNotEmpty() && distance < config.deadZone && !phase.restSpent
+        return if (resting) phase.restSince ?: atMillis else null
+    }
+
+    /** A rest that has gone back stays spent while the finger is still in the centre. */
+    private fun restSpent(
+        phase: SummonReachPhase.Open,
+        distance: Float,
+        config: SummonReachConfig,
+    ): Boolean = phase.restSpent && distance < config.deadZone
 
     private fun pick(
         phase: SummonReachPhase.Open,
@@ -120,15 +134,17 @@ internal object SummonReachMove {
         return SummonReachStep(next, effects + SummonReachEffect.Entered(path) + listOfNotNull(aimed))
     }
 
-    /** Back to the level above, around the same centre: what resting in the centre does. [now] restarts the rest. */
+    /**
+     * Back to the level above, around the same centre: what resting in the centre does. One rest goes up one level;
+     * going up again takes leaving the centre and resting there again.
+     */
     fun back(
         phase: SummonReachPhase.Open,
-        now: Long,
         config: SummonReachConfig,
     ): SummonReachStep {
         val path = phase.path.dropLast(1)
         val entries = phase.entryPositions.dropLast(1)
-        val next = level(phase, path, entries, config).copy(restSince = now.takeIf { path.isNotEmpty() })
+        val next = level(phase, path, entries, config).copy(restSpent = true)
         return SummonReachStep(next, listOf(SummonReachEffect.WentBack(path)))
     }
 
@@ -146,7 +162,7 @@ internal object SummonReachMove {
             layout = phase.layout,
             finger = phase.finger,
             leftCentre = true,
-            armed = SummonReachCentre.near(phase.centre, phase.finger, config),
+            armed = SummonReachCentre.inside(phase.centre, phase.finger, config),
         )
 }
 
