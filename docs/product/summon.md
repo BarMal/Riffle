@@ -35,7 +35,7 @@ A *move* is one aim: a slide to a position, ended by a push through or by lettin
 | Slides towards a position | That position is aimed and its card shows at once. No dwell. |
 | Lets go on an app, a shortcut or an action | It runs. |
 | Lets go on a category, or in the centre | The ring closes. Nothing else happens. |
-| Lets go without ever having left the centre, at the top level | The Summon menu (Settings, Search, leave Summon), as today. |
+| Lets go without ever having left the centre, at the top level | The Summon menu, in three parts: what is on the ring (icons), where to go (Search, Library, Stream, less what the ring already holds) and what to set up (edit the ring, ring settings, Settings, turn off Summon). |
 | Pushes through an item that holds more | Its level opens around the same centre. |
 | Rests in the centre of a level (450 ms by default, in Feel > Advanced) | The level above opens around the same centre. The hub is a back arrow; its ring fills and the items draw in towards it while the thumb rests, and resting on goes up again. |
 

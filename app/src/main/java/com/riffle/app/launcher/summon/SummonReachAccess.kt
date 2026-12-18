@@ -21,6 +21,8 @@ internal class ReachAccessItem(
     val label: String,
     val inside: String?,
     val action: LauncherShellAction,
+    /** What draws it where it is listed with an icon. */
+    val entry: SummonEntry,
 )
 
 /**
@@ -33,12 +35,15 @@ internal fun summonReachAccessItems(model: SummonReachModel): List<ReachAccessIt
             null -> emptyList()
             is SummonEntry.Folder ->
                 if (entry.id == ALL_APPS_ID) {
-                    listOf(ReachAccessItem(position, entry.label, null, LauncherShellAction.OpenAppDrawer))
+                    listOf(ReachAccessItem(position, entry.label, null, LauncherShellAction.OpenAppDrawer, entry))
                 } else {
                     appsIn(position, entry.label, entry.apps)
                 }
             is SummonEntry.Favourites -> appsIn(position, entry.label, entry.apps)
-            else -> listOfNotNull(summonLaunchAction(entry)?.let { ReachAccessItem(position, entry.label, null, it) })
+            else ->
+                listOfNotNull(
+                    summonLaunchAction(entry)?.let { ReachAccessItem(position, entry.label, null, it, entry) },
+                )
         }
     }
 
@@ -47,7 +52,7 @@ private fun appsIn(
     inside: String,
     apps: List<SummonEntry.App>,
 ): List<ReachAccessItem> =
-    apps.map { ReachAccessItem(position, it.label, inside, LauncherShellAction.LaunchApp(it.identity)) }
+    apps.map { ReachAccessItem(position, it.label, inside, LauncherShellAction.LaunchApp(it.identity), it) }
 
 /** TalkBack's route to everything the reach-through ring holds, plus the menu and settings (AGENTS.md). */
 @Composable
