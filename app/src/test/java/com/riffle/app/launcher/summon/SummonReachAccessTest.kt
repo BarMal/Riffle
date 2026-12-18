@@ -44,7 +44,7 @@ class SummonReachAccessTest {
     fun theMenuDoesNotOfferAPlaceTheRingAlreadyHolds() {
         val all = summonMenuPlaces(EffectiveFeatures(), emptyList()).map { it.action }
         assertEquals(LauncherShellAction.OpenSearch, all.first())
-        val left = summonMenuPlaces(EffectiveFeatures(), items.map { it.action }).map { it.action }
+        val left = summonMenuPlaces(EffectiveFeatures(), listOf(items.last().action)).map { it.action }
         assertEquals(all - LauncherShellAction.OpenAppDrawer, left)
     }
 

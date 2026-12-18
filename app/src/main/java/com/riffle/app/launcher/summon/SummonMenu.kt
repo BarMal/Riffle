@@ -99,7 +99,8 @@ internal fun SummonMenu(
         onAction(action)
     }
     val tiles = if (reach == null) ringTiles(model) else reachTiles(reach)
-    val places = summonMenuPlaces(features, tiles.map { it.action })
+    // A glance opens the Stream but is not called it, so it does not stand in for the Stream's own tile.
+    val places = summonMenuPlaces(features, tiles.filterNot { it.entry is SummonEntry.Glance }.map { it.action })
     val closeLabel = stringResource(R.string.summon_menu_close)
     Box(
         modifier =
