@@ -99,11 +99,14 @@ internal fun SettingsSummonPageContent(
 
     if (summon.reach) SummonFeelSection(summon, set)
 
+    // One collection editor for the page: the list of collections and All apps' arrangement both open it.
+    var editingCollection by rememberSaveable { mutableStateOf<String?>(null) }
     SummonAllAppsSettings(
         settings = summon,
         installed = state.installedApps,
         onChange = set,
         modifier = Modifier.settingAnchor(SettingKey.SUMMON_ALL_APPS),
+        onEdit = { editingCollection = it.value },
     )
 
     SummonCollectionsSection(
@@ -113,6 +116,7 @@ internal fun SettingsSummonPageContent(
         appShortcuts = state.appShortcutsByApp,
         label = label,
         set = set,
+        editing = SummonCollectionEditing(editingCollection) { editingCollection = it },
     )
 
     SettingsSection(title = SettingKey.SUMMON_HEADER.label()) {

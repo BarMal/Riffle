@@ -28,7 +28,7 @@ fun SummonSettings.categoriesIn(parent: SummonCollectionId?): List<SummonCollect
     }
 
 /** These settings with [slot] taken out of every category (not out of ring folders that are no category). */
-private fun SummonSettings.withoutInCategories(slot: SummonSlot): SummonSettings {
+internal fun SummonSettings.withoutInCategories(slot: SummonSlot): SummonSettings {
     val ids = categoryIds()
     return copy(collections = collections.map { if (it.id in ids) it.copy(items = it.items - slot) else it })
 }
