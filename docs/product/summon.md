@@ -86,7 +86,13 @@ One position on the ring is *All apps*. It has two layouts, chosen in Summon's s
 letters in the group, then the apps under the letter. A letter with one app opens straight to it. Every app is four
 moves away, or five when a letter holds more than seven apps.
 
-**Categories**. Seven categories a level. A category holds apps and other categories, so a crowded category is fixed by
+**Collections** (called categories in the rest of this section, and in the code, where they show under *All apps*). A
+collection is one thing: a name, an icon and what it holds. It can sit on the ring, show under *All apps* ("Show in All
+apps" in its editor), or both; Settings has one list of them and one editor. An app has one place under *All apps*:
+showing a collection there takes its apps out of the collections already there, and it may still repeat in collections
+that are not shown there.
+
+Seven categories a level. A category holds apps and other categories, so a crowded category is fixed by
 putting a category inside it, not by adding an eighth. Categories are Summon's existing collections
 (`SummonCollection`, which already nest); an app in no category sits in *Other*.
 
@@ -114,12 +120,14 @@ live (now playing, a running timer, navigation) shows on Home's own header and i
 
 Every item on the ring is the same size, the icon size chosen in Settings. Anything that is one app's icon (an app, an
 app's shortcut) is drawn bare; anything else (a folder, All apps, More, a glance) is a glyph on a glass disc of
-that size. A shortcut wears its own icon (the one its app published for it), falling back to the app's icon when it
+that size, and of the icon shape chosen in Settings > Appearance > Icons (round with the system default). A shortcut's
+own icon is cut to that shape too, on a plate when it came already drawn to a shape of its own. A shortcut wears its own icon (the one its app published for it), falling back to the app's icon when it
 has none; Open wears the app's icon.
 
-A category made from a store category (Game, Social, Productivity, Audio, Video, Image, News, Maps, and the rest)
-wears that category's symbol, a controller for Game and so on, in place of its first apps. An icon chosen for it from
-an icon pack wins, and "Category symbols" in All apps' settings turns the symbols off.
+A category and a collection are the same thing to the ring. One made from a store category (Game, Social,
+Productivity, Audio, Video, Image, News, Maps, and the rest), or whose name says it is about one ("Games", "My
+music"), wears that category's symbol, a controller for Game and so on, in place of its first apps. An icon chosen for it from
+an icon pack wins, and "Collection symbols" in the Collections settings turns the symbols off.
 
 A level's items pop in one after another clockwise round the ring, starting where the thumb came in. While the thumb
 rests in the hub they go out one after another anticlockwise, starting where the thumb came from, as the countdown to

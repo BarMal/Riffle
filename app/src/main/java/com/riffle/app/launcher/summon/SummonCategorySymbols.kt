@@ -17,12 +17,43 @@ private const val VIEWPORT = 24f
 internal fun summonCategoryKey(collectionId: String): String? =
     collectionId.takeIf { it.startsWith(CATEGORY_ID_PREFIX) }?.removePrefix(CATEGORY_ID_PREFIX)?.lowercase()
 
-/** The symbol for the store category a collection was made from; null when it was not, or the category has none. */
-internal fun summonCategorySymbol(collectionId: String): ImageVector? =
-    summonCategoryKey(collectionId)?.let { SYMBOLS[it] }
+/**
+ * The category a collection called [name] is about, going by its name alone ("Games", "My music"): any word of it
+ * that names a category. Null when no word does.
+ */
+internal fun summonCategoryNamed(name: String): String? =
+    name.lowercase().split(WORD_BREAK).firstNotNullOfOrNull { NAMES[it] }
+
+/**
+ * The symbol for a collection: the store category it was made from, else the category its [name] says it is about.
+ * A category and a collection of the user's own are the same thing here. Null when neither names one.
+ */
+internal fun summonCategorySymbol(
+    collectionId: String,
+    name: String,
+): ImageVector? {
+    val key = summonCategoryKey(collectionId)?.takeIf { it in SYMBOLS } ?: summonCategoryNamed(name)
+    return key?.let { SYMBOLS[it] }
+}
 
 /** The store categories that have a symbol, for tests. */
 internal val SUMMON_SYMBOL_CATEGORIES: Set<String> get() = SYMBOLS.keys
+
+private val WORD_BREAK = Regex("[^\\p{L}]+")
+
+/** The words that name each category. */
+private val NAMES: Map<String, String> =
+    mapOf(
+        "game" to listOf("game", "games", "gaming"),
+        "social" to listOf("social", "chat", "chats", "messaging", "messages", "friends", "people"),
+        "productivity" to listOf("productivity", "work", "office", "business", "tools"),
+        "audio" to listOf("audio", "music", "podcasts", "radio"),
+        "video" to listOf("video", "videos", "movies", "films", "tv", "streaming"),
+        "image" to listOf("image", "images", "photo", "photos", "photography", "camera", "gallery"),
+        "news" to listOf("news", "reading", "books", "magazines"),
+        "maps" to listOf("maps", "navigation", "travel", "transport"),
+        "other" to listOf("other", "misc", "miscellaneous"),
+    ).flatMap { (key, words) -> words.map { it to key } }.toMap()
 
 private fun symbol(
     name: String,

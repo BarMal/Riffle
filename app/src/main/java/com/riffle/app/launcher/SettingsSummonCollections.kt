@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -17,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,9 +27,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -44,23 +48,34 @@ import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonSettings
 import com.riffle.core.domain.launcher.summon.SummonSlot
 import com.riffle.core.domain.launcher.summon.collection
+import com.riffle.core.domain.launcher.summon.isInAllApps
 import com.riffle.core.domain.launcher.summon.movedCollectionItem
 import com.riffle.core.domain.launcher.summon.renamedCollection
 import com.riffle.core.domain.launcher.summon.summonSuggestedGroups
 import com.riffle.core.domain.launcher.summon.withCollectionIcon
+import com.riffle.core.domain.launcher.summon.withCollectionInAllApps
 import com.riffle.core.domain.launcher.summon.withCollectionItem
 import com.riffle.core.domain.launcher.summon.withNewCollection
 import com.riffle.core.domain.launcher.summon.withSuggestedGroup
-import com.riffle.core.domain.launcher.summon.withoutCollection
+import com.riffle.core.domain.launcher.summon.withoutCategory
 import com.riffle.core.domain.launcher.summon.withoutCollectionItem
 import java.util.UUID
 
 private val EDITOR_MAX_HEIGHT = 420.dp
+private val SWITCH_ROW_MIN_HEIGHT = 48.dp
 private val ICON_DIALOG_MAX_HEIGHT = 640.dp
 
+/** Which collection the page's one editor is open on ([id], null for none), and how to [open] it on another. */
+internal class SummonCollectionEditing(
+    val id: String?,
+    val open: (String?) -> Unit,
+)
+
 /**
- * Settings › Summon › Collections: Summon's own folders. Each opens an editor to rename it, add, reorder and remove
- * what it holds (apps, glances, other collections) and delete it. A collection goes on the ring from "Add to the ring".
+ * Settings › Summon › Collections: every collection there is, whether it shows on the ring, under All apps or both.
+ * Each opens the one editor ([editing] says which collection is open in it) to rename it, choose its icon, add,
+ * reorder and remove what it holds, show it under All apps, and delete it. A collection goes on the ring from "Add to
+ * the ring".
  */
 @Composable
 internal fun SummonCollectionsSection(
@@ -70,8 +85,8 @@ internal fun SummonCollectionsSection(
     appShortcuts: AppShortcutsByApp,
     label: (SummonSlot) -> String,
     set: (SummonSettings) -> Unit,
+    editing: SummonCollectionEditing,
 ) {
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val newName = stringResource(R.string.settings_summon_collection_new_name, summon.collections.size + 1)
     SettingsSection(title = SettingKey.SUMMON_COLLECTIONS.label()) {
         SettingsClickableRow(
@@ -81,24 +96,33 @@ internal fun SummonCollectionsSection(
             onClick = {
                 val id = SummonCollectionId(UUID.randomUUID().toString())
                 set(summon.withNewCollection(id, newName))
-                editing = id.value
+                editing.open(id.value)
             },
         )
+        SettingsSwitchRow(
+            modifier = Modifier.settingAnchor(SettingKey.SUMMON_COLLECTION_SYMBOLS),
+            title = SettingKey.SUMMON_COLLECTION_SYMBOLS.label(),
+            subtitle = stringResource(R.string.summon_cat_symbols_subtitle),
+            checked = summon.categorySymbols,
+            onCheckedChange = { on -> set(summon.copy(categorySymbols = on)) },
+        )
         summon.collections.forEach { collection ->
+            val count = collection.items.size
+            val items = pluralStringResource(R.plurals.settings_summon_collection_items, count, count)
             SettingsClickableRow(
                 title = collection.name,
                 subtitle =
-                    pluralStringResource(
-                        R.plurals.settings_summon_collection_items,
-                        collection.items.size,
-                        collection.items.size,
-                    ),
-                onClick = { editing = collection.id.value },
+                    if (summon.isInAllApps(collection.id)) {
+                        stringResource(R.string.settings_summon_collection_in_all_apps, items)
+                    } else {
+                        items
+                    },
+                onClick = { editing.open(collection.id.value) },
             )
         }
         SuggestedGroups(summon, layout, installed, set)
     }
-    val open = editing?.let { summon.collection(SummonCollectionId(it)) }
+    val open = editing.id?.let { summon.collection(SummonCollectionId(it)) }
     if (open != null) {
         SummonCollectionEditor(
             collection = open,
@@ -107,7 +131,7 @@ internal fun SummonCollectionsSection(
             appShortcuts = appShortcuts,
             label = label,
             set = set,
-            onDismiss = { editing = null },
+            onDismiss = { editing.open(null) },
         )
     }
 }
@@ -172,6 +196,7 @@ internal fun SummonCollectionEditor(
                         ),
                     )
                 }
+                ShowInAllAppsRow(summon.isInAllApps(id)) { on -> set(summon.withCollectionInAllApps(id, on)) }
                 collection.items.forEachIndexed { index, slot ->
                     CollectionItemRow(
                         name = label(slot),
@@ -187,7 +212,8 @@ internal fun SummonCollectionEditor(
                 }
                 TextButton(onClick = {
                     onDismiss()
-                    set(summon.withoutCollection(id))
+                    // Out of All apps too, when it shows there.
+                    set(summon.withoutCategory(id))
                 }) { Text(stringResource(R.string.settings_summon_collection_delete)) }
             }
         },
@@ -207,6 +233,26 @@ internal fun SummonCollectionEditor(
             label = label,
             onAdd = { set(summon.withCollectionItem(id, it)) },
         ) { adding = false }
+    }
+}
+
+/** Whether the collection is one of those All apps lists; it is the same collection either way. */
+@Composable
+private fun ShowInAllAppsRow(
+    shown: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = SWITCH_ROW_MIN_HEIGHT)
+                .toggleable(value = shown, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RiffleSpacing.m),
+    ) {
+        Text(stringResource(R.string.settings_summon_collection_show_in_all_apps), Modifier.weight(1f))
+        Switch(checked = shown, onCheckedChange = null)
     }
 }
 

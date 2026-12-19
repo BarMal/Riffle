@@ -1536,8 +1536,9 @@
     <string name="setting_summon_header_keywords">summon clock date widget header top</string>
     <string name="setting_summon_hints">Show hints</string>
     <string name="setting_summon_hints_keywords">summon hints help tips text instructions</string>
-    <string name="summon_cat_symbols">Category symbols</string>
-    <string name="summon_cat_symbols_subtitle">A controller for Game, a speech bubble for Social and so on, in place of the first apps. An icon you chose for a category is kept.</string>
+    <string name="summon_cat_symbols">Collection symbols</string>
+    <string name="summon_cat_symbols_keywords">summon collection category symbols icons glyph controller game folder preview</string>
+    <string name="summon_cat_symbols_subtitle">A controller for Game, a speech bubble for Social and so on, in place of the first apps, for a collection made from a store category or named after one. An icon you chose is kept.</string>
     <string name="setting_summon_invert_motion">Reverse the ring\'s animation</string>
     <string name="setting_summon_invert_motion_keywords">summon ring animation clockwise anticlockwise counterclockwise reverse invert direction countdown</string>
     <string name="settings_summon_invert_motion_subtitle">Items appear anticlockwise and count down to going back clockwise</string>
@@ -1574,6 +1575,8 @@
     <string name="settings_summon_collection_add">Add to this collection</string>
     <string name="settings_summon_collection_add_to">Add to %1$s</string>
     <string name="settings_summon_collection_delete">Delete collection</string>
+    <string name="settings_summon_collection_show_in_all_apps">Show in All apps</string>
+    <string name="settings_summon_collection_in_all_apps">%1$s · in All apps</string>
     <string name="settings_summon_collection_icon_choose">Choose an icon</string>
     <string name="settings_summon_collection_icon_change">Change icon</string>
     <string name="settings_summon_collection_icon_title">Icon for %1$s</string>

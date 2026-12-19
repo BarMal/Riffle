@@ -36,6 +36,29 @@ class SummonCategoryEditsTest {
     ) = s.collection(id(name))?.items
 
     @Test
+    fun aCollectionIsShownUnderAllAppsOrTakenOutAndIsKeptEitherWay() {
+        val games = collection("Games", app("x"), app("z"))
+        val s = settings(listOf("A"), collection("A", app("x"), app("y"), nest("B")), collection("B"), games)
+        assertEquals(false, s.isInAllApps(id("Games")))
+        assertEquals(true, s.isInAllApps(id("B")))
+        val shown = s.withCollectionInAllApps(id("Games"), true)
+        assertEquals(listOf(id("A"), id("Games")), shown.categoryRoots)
+        // An app has one place under All apps: x leaves A for the collection now shown; the collection is untouched.
+        assertEquals(listOf(app("y"), nest("B")), items(shown, "A"))
+        assertEquals(games.items, items(shown, "Games"))
+        assertEquals(shown, shown.withCollectionInAllApps(id("Games"), true))
+        // Taken out again, root or nested, it is still a collection with what it held.
+        val hidden = shown.withCollectionInAllApps(id("Games"), false)
+        assertEquals(listOf(id("A")), hidden.categoryRoots)
+        assertEquals(games.items, items(hidden, "Games"))
+        val unnested = s.withCollectionInAllApps(id("B"), false)
+        assertEquals(listOf(app("x"), app("y")), items(unnested, "A"))
+        assertEquals(false, unnested.isInAllApps(id("B")))
+        assertEquals(true, unnested.collection(id("B")) != null)
+        assertEquals(s, s.withCollectionInAllApps(id("nowhere"), true))
+    }
+
+    @Test
     fun anAppMovesOutOfEveryCategoryAndIntoTheTarget() {
         val s = settings(listOf("A", "B"), collection("A", app("x")), collection("B", app("x"), app("y")))
         val moved = s.withAppInCategory(testIdentity("x"), id("B"))

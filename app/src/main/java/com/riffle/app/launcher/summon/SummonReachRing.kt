@@ -144,7 +144,7 @@ private fun ReachGlyph(
         GlassSurface(
             modifier = Modifier.size(size),
             weight = if (aimed) GlassWeight.Regular else GlassWeight.Thin,
-            shape = CircleShape,
+            shape = rememberSummonDiscShape(),
         ) {
             Box(Modifier.size(size), contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null)

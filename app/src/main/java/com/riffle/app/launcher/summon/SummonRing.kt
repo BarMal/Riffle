@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.MaterialTheme
@@ -124,14 +123,14 @@ internal fun SummonSlot(
             SummonActionIcon(entry, bare, appIconLoader, look.iconSize, icon)
         }
     } else {
-        // Glyphs (folders, All apps, glances, Favourites) keep a glass disc the size of the icons beside them: a bare
-        // glyph would vanish on a light wallpaper.
+        // Glyphs (folders, All apps, glances, Favourites) keep a glass disc the size and shape of the icons beside
+        // them: a bare glyph would vanish on a light wallpaper.
         val glow = if (entry is SummonEntry.Favourites) FAVOURITES_STAR else Color.White
         Box(modifier.size(SUMMON_SLOT_SIZE).then(focus), contentAlignment = Alignment.Center) {
             GlassSurface(
                 modifier = Modifier.size(look.iconSize).summonGlow(glow) { state.glow },
                 weight = if (aimed) GlassWeight.Regular else GlassWeight.Thin,
-                shape = CircleShape,
+                shape = rememberSummonDiscShape(),
                 edgeTint = if (aimed) glow else Color.Unspecified,
             ) {
                 Box(Modifier.size(look.iconSize), contentAlignment = Alignment.Center) {

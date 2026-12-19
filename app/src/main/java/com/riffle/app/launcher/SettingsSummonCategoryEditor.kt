@@ -31,19 +31,21 @@ private const val RING_ROOTS = 7
 private const val RING_PLACES = 8
 
 /**
- * The category editor: the root categories as one list, each opening in place to its items as chips; tap an app, then
- * pick where it goes on a small ring. Every change goes through [apply] with a sentence for the Undo.
+ * The arrangement of the collections All apps shows: its top collections as one list, each opening in place to its
+ * items as chips; tap an app, then pick where it goes on a small ring. [onEdit] opens the collection editor on
+ * one. Every change goes through [apply] with a sentence for the Undo.
  */
 @Composable
 internal fun CategoryEditor(
     settings: SummonSettings,
     installed: List<InstalledApp>,
     apply: (String, SummonSettings) -> Unit,
+    onEdit: ((SummonCollectionId) -> Unit)? = null,
 ) {
     val state = rememberCategoryEditorState()
     val entries = remember(installed) { installed.filter { it.enabled }.map { SummonAppEntry(it.identity, it.label) } }
     val selected = entries.firstOrNull { it.identity.toString() == state.selected }?.identity
-    val actions = rememberCategoryActions(state, settings, apply)
+    val actions = rememberCategoryActions(state, settings, apply, onEdit)
     val env = CategoryEditorEnv(settings, entries, state.path, selected, actions)
     val tints = categoryTints()
     val roots = settings.categoriesIn(null)
@@ -66,6 +68,7 @@ private fun rememberCategoryActions(
     state: CategoryEditorState,
     settings: SummonSettings,
     apply: (String, SummonSettings) -> Unit,
+    onEdit: ((SummonCollectionId) -> Unit)?,
 ): CategoryEditorActions {
     val res = LocalContext.current.resources
     return CategoryEditorActions(
@@ -78,7 +81,8 @@ private fun rememberCategoryActions(
             state.into = null
         },
         add = { state.addingTo = it.value },
-        rename = { state.renaming = it.value },
+        // The collection editor, where there is one: name, icon, contents and where it shows, all in one place.
+        rename = { id -> if (onEdit != null) onEdit(id) else state.renaming = id.value },
         delete = { id ->
             val name = settings.collection(id)?.name.orEmpty()
             state.path = state.path.takeWhile { it != id }

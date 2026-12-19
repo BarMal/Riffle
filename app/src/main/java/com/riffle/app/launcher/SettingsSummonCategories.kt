@@ -26,6 +26,7 @@ import com.riffle.app.launcher.designsystem.RiffleSpacing
 import com.riffle.core.domain.launcher.apps.InstalledApp
 import com.riffle.core.domain.launcher.summon.SummonAllAppsLayout
 import com.riffle.core.domain.launcher.summon.SummonCategoryOrder
+import com.riffle.core.domain.launcher.summon.SummonCollectionId
 import com.riffle.core.domain.launcher.summon.SummonSettings
 
 /** A change just made: [message] for the snackbar and [previous] to go back to. */
@@ -35,9 +36,9 @@ private class CategoryUndo(
 )
 
 /**
- * Settings › Summon › All apps: how the All apps ring is laid out (Alphabet or Categories), what orders a category
- * (Title or Most used) and, for Categories, the category editor. Every change can be undone from the Settings snackbar
- * (or from a line here when the page has no snackbar).
+ * Settings › Summon › All apps: how the All apps ring is laid out (Alphabet or Collections), what orders a collection
+ * (Title or Most used) and, for Collections, the arrangement of the collections shown there and the apps in them.
+ * Every change can be undone from the Settings snackbar (or from a line here when the page has no snackbar).
  */
 @Composable
 internal fun SummonAllAppsSettings(
@@ -45,6 +46,8 @@ internal fun SummonAllAppsSettings(
     installed: List<InstalledApp>,
     onChange: (SummonSettings) -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the collection editor on one of the collections arranged here; without it they can only be renamed. */
+    onEdit: ((SummonCollectionId) -> Unit)? = null,
 ) {
     var pending by remember { mutableStateOf<CategoryUndo?>(null) }
     val latestChange by rememberUpdatedState(onChange)
@@ -59,13 +62,7 @@ internal fun SummonAllAppsSettings(
         }
         if (settings.allAppsLayout == SummonAllAppsLayout.CATEGORIES) {
             SettingsSection(title = stringResource(R.string.summon_cat_heading)) {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.summon_cat_symbols),
-                    subtitle = stringResource(R.string.summon_cat_symbols_subtitle),
-                    checked = settings.categorySymbols,
-                    onCheckedChange = { on -> latestChange(settings.copy(categorySymbols = on)) },
-                )
-                CategoryEditor(settings, installed, apply)
+                CategoryEditor(settings, installed, apply, onEdit)
             }
         }
         if (LocalSettingsSnackbarHostState.current == null) {

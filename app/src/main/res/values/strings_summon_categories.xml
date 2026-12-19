@@ -2,16 +2,16 @@
 <resources>
     <string name="summon_allapps_title">All apps</string>
     <string name="summon_allapps_layout_alphabet">Alphabet</string>
-    <string name="summon_allapps_layout_categories">Categories</string>
-    <string name="summon_allapps_order_heading">Order inside a category</string>
+    <string name="summon_allapps_layout_categories">Collections</string>
+    <string name="summon_allapps_order_heading">Order inside a collection</string>
     <string name="summon_allapps_order_title">Title</string>
     <string name="summon_allapps_order_most_used">Most used</string>
     <string name="summon_allapps_order_note">Most used re-ranks at most weekly, and falls back to Title without usage access.</string>
-    <string name="summon_cat_heading">Categories</string>
-    <string name="summon_cat_hint">Seven places a level. When a category fills up, put a category inside it.</string>
-    <string name="summon_cat_empty">No categories yet. Every app shows under Other until you make some.</string>
-    <string name="summon_cat_suggest">Suggest categories</string>
-    <string name="summon_cat_add">+ Category</string>
+    <string name="summon_cat_heading">Collections in All apps</string>
+    <string name="summon_cat_hint">Seven places a level. When a collection fills up, put a collection inside it. A collection shows here when "Show in All apps" is on for it.</string>
+    <string name="summon_cat_empty">No collections here yet. Every app shows under Other until you add some.</string>
+    <string name="summon_cat_suggest">Suggest collections</string>
+    <string name="summon_cat_add">+ Collection</string>
     <string name="summon_cat_other">Other</string>
     <plurals name="summon_cat_note_apps">
         <item quantity="one">%d app</item>
@@ -19,10 +19,10 @@
     </plurals>
     <string name="summon_cat_note_behind">%1$s · %2$d behind More</string>
     <string name="summon_cat_chip_nested">%1$s · %2$d</string>
-    <string name="summon_cat_chip_nested_desc">Category %1$s, %2$d apps. Open it</string>
+    <string name="summon_cat_chip_nested_desc">Collection %1$s, %2$d apps. Open it</string>
     <string name="summon_cat_chip_front_desc">%1$s, up front</string>
     <string name="summon_cat_chip_behind_desc">%1$s, behind More</string>
-    <string name="summon_cat_chip_other_desc">%1$s, in no category</string>
+    <string name="summon_cat_chip_other_desc">%1$s, in no collection</string>
     <string name="summon_cat_chip_selected">Selected</string>
     <string name="summon_cat_show_more">Show %d more</string>
     <string name="summon_cat_inside">Inside %1$s</string>
@@ -33,13 +33,13 @@
     <string name="summon_cat_move_target">Move to %1$s</string>
     <string name="summon_cat_move_cancel">Cancel the move</string>
     <string name="summon_cat_move_cancel_short">Cancel</string>
-    <string name="summon_cat_more_targets">More categories</string>
-    <string name="summon_cat_rename">Rename</string>
-    <string name="summon_cat_rename_desc">Rename %1$s</string>
+    <string name="summon_cat_more_targets">More collections</string>
+    <string name="summon_cat_rename">Edit</string>
+    <string name="summon_cat_rename_desc">Edit %1$s</string>
     <string name="summon_cat_delete">Delete</string>
     <string name="summon_cat_delete_desc">Delete %1$s</string>
-    <string name="summon_cat_new_title">New category</string>
-    <string name="summon_cat_rename_title">Rename category</string>
+    <string name="summon_cat_new_title">New collection</string>
+    <string name="summon_cat_rename_title">Rename collection</string>
     <string name="summon_cat_name_label">Name</string>
     <string name="summon_cat_name_save">Save</string>
     <string name="summon_cat_moved">Moved %1$s to %2$s</string>
@@ -47,8 +47,8 @@
     <string name="summon_cat_added_inside">Added %1$s inside %2$s</string>
     <string name="summon_cat_renamed">Renamed to %1$s</string>
     <string name="summon_cat_deleted">Deleted %1$s</string>
-    <string name="summon_cat_suggested">Made %1$d categories</string>
+    <string name="summon_cat_suggested">Made %1$d collections</string>
     <string name="summon_cat_layout_changed">All apps now by %1$s</string>
-    <string name="summon_cat_order_changed">Categories ordered by %1$s</string>
+    <string name="summon_cat_order_changed">Collections ordered by %1$s</string>
     <string name="summon_cat_undo">Undo</string>
 </resources>
