@@ -100,7 +100,8 @@ internal fun SummonCollectionsSection(
             },
         )
         SettingsSwitchRow(
-            title = stringResource(R.string.summon_cat_symbols),
+            modifier = Modifier.settingAnchor(SettingKey.SUMMON_COLLECTION_SYMBOLS),
+            title = SettingKey.SUMMON_COLLECTION_SYMBOLS.label(),
             subtitle = stringResource(R.string.summon_cat_symbols_subtitle),
             checked = summon.categorySymbols,
             onCheckedChange = { on -> set(summon.copy(categorySymbols = on)) },

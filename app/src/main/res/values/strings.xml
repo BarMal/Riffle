@@ -1537,6 +1537,7 @@
     <string name="setting_summon_hints">Show hints</string>
     <string name="setting_summon_hints_keywords">summon hints help tips text instructions</string>
     <string name="summon_cat_symbols">Collection symbols</string>
+    <string name="summon_cat_symbols_keywords">summon collection category symbols icons glyph controller game folder preview</string>
     <string name="summon_cat_symbols_subtitle">A controller for Game, a speech bubble for Social and so on, in place of the first apps, for a collection made from a store category or named after one. An icon you chose is kept.</string>
     <string name="setting_summon_invert_motion">Reverse the ring\'s animation</string>
     <string name="setting_summon_invert_motion_keywords">summon ring animation clockwise anticlockwise counterclockwise reverse invert direction countdown</string>

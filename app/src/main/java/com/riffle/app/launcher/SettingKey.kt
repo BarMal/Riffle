@@ -44,6 +44,7 @@ enum class SettingKey(
         R.string.setting_summon_collections,
         R.string.setting_summon_collections_keywords,
     ),
+    SUMMON_COLLECTION_SYMBOLS(SettingsPage.SUMMON, R.string.summon_cat_symbols, R.string.summon_cat_symbols_keywords),
     SUMMON_HINTS(SettingsPage.SUMMON, R.string.setting_summon_hints, R.string.setting_summon_hints_keywords),
     SUMMON_INVERT_MOTION(
         SettingsPage.SUMMON,
